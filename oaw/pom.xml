@@ -10,7 +10,7 @@
 
 	<groupId>es.minhap.oaw</groupId>
 	<artifactId>oaw</artifactId>
-	<version>5.8.6</version>
+	<version>5.8.7</version>
 	<packaging>pom</packaging>
 
 	<name>oaw</name>
@@ -99,18 +99,7 @@
 	</build>
 
 	<profiles>
-		<profile>
-			<id>desarrollo-windows</id>
-			<activation>
-				<activeByDefault>false</activeByDefault>
-			</activation>
-			<properties>
-				<profile.name>desarrollo</profile.name>
-				<deploy.path>C:/Userssergio.costales/Downloads/apache-tomcat-7.0.54/webapps/oaw</deploy.path>
-				<files.path>/tmp/oaw/files</files.path>
-			</properties>
-		</profile>
-
+	
 		<profile>
 			<id>desarrollo</id>
 			<activation>
@@ -118,20 +107,8 @@
 			</activation>
 			<properties>
 				<profile.name>desarrollo</profile.name>
-				<deploy.path>/home/alvaro/Development/Programs/apache-tomcat-7.0.54/webapps/oaw</deploy.path>
+				<deploy.path>/home/observatorio/Development/Programs/apache-tomcat-7.0.54/webapps/oaw</deploy.path>
 				<files.path>/tmp/oaw/files</files.path>
-			</properties>
-		</profile>
-
-		<profile>
-			<id>desarrollo2</id>
-			<activation>
-				<activeByDefault>false</activeByDefault>
-			</activation>
-			<properties>
-				<profile.name>desarrollo2</profile.name>
-				<deploy.path>/media/alvaro/01D4C9B8E7267650/oaw/databasepro_27022020/tomcat/webapps/oaw</deploy.path>
-				<files.path>/media/alvaro/01D4C9B8E7267650/oaw/databasepro_27022020/tmp/oaw/files</files.path>
 			</properties>
 		</profile>
 
@@ -143,6 +120,7 @@
 				<files.path>/tmp/oaw/files</files.path>
 			</properties>
 		</profile>
+
 		<profile>
 			<id>docker</id>
 			<properties>

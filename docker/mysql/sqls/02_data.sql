@@ -103,7 +103,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `observatorio_validator` WRITE;
 /*!40000 ALTER TABLE `observatorio_validator` DISABLE KEYS */;
-INSERT INTO `observatorio_validator` VALUES (1,'https://des-validador-oaw.redsara.es/api/validation-request/tracker', 1, 10);
+INSERT INTO `observatorio_validator` VALUES (1,'http://validador-tomcat:8080/api/validation-request/tracker', 1, 10);
 /*!40000 ALTER TABLE `observatorio_validator` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -145,7 +145,7 @@ UNLOCK TABLES;
 
 LOCK TABLES `usuario` WRITE;
 /*!40000 ALTER TABLE `usuario` DISABLE KEYS */;
-INSERT INTO `usuario` VALUES (1,'admin','5362f975ec84c11787df64965aaf0c84','Administrador','','',''),(2,'Programado','21232f297a57a5a743894a0e4a801fc3','','','','');
+INSERT INTO `usuario` VALUES (1,'admin','21232f297a57a5a743894a0e4a801fc3','Administrador','','','ejemplo@ejemplo.org'),(2,'Programado','21232f297a57a5a743894a0e4a801fc3','','','','ejemplo@ejemplo.org');
 /*!40000 ALTER TABLE `usuario` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -196,3 +196,9 @@ UNLOCK TABLES;
 
 INSERT INTO tguidelines values (11, 'observatorio-une-en2019_pdf.xml');
 INSERT INTO cartucho values (11, 'es.inteco.accesibilidad.CartuchoAccesibilidad', 1 , 'UNE-EN-2019-PDF', 15, 50, 11);
+
+/*Caruchos sin comprobación de enlaces rotos*/
+insert into cartucho(nombre, instalado, aplicacion,numrastreos,numhilos,id_guideline) values ('es.inteco.accesibilidad.CartuchoAccesibilidad',1,'UNE-EN301549:2019_NO_BROKEN_LNK',15,50,12);
+insert into cartucho(nombre, instalado, aplicacion,numrastreos,numhilos,id_guideline) values ('es.inteco.accesibilidad.CartuchoAccesibilidad',1,'UNE-EN-2019-PDF_NO_BROKEN_LNK',15,50,13);
+insert into tguidelines(cod_guideline,des_guideline) values (12, 'observatorio-une-en2019-nobroken.xml');
+insert into tguidelines(cod_guideline,des_guideline) values (13, 'observatorio-une-en2019_pdf-nobroken.xml');
