@@ -119,11 +119,9 @@ public class DatabaseImportManager extends BaseManager {
 			importResultForm.setNumImportSeeds(numImportSeeds);
 			importResultForm.setValidImport(true);
 		} catch (IllegalAccessException e) {
-			// TODO Auto-generated catch block
 			Logger.putLog(e.getMessage(), DatabaseImportManager.class, Logger.LOG_LEVEL_ERROR);
 			importResultForm.setValidImport(false);
 		} catch (InvocationTargetException e) {
-			// TODO Auto-generated catch block
 			Logger.putLog(e.getMessage(), DatabaseImportManager.class, Logger.LOG_LEVEL_ERROR);
 			importResultForm.setValidImport(false);
 		}

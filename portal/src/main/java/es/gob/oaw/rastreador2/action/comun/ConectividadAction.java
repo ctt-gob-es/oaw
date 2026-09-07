@@ -317,7 +317,7 @@ public class ConectividadAction extends Action {
 		} catch (MalformedURLException e) {
 			urlErrorProxy = "URL mal formada";
 		} catch (IOException e1) {
-			urlErrorProxy = "Error de conexión" + e1.getMessage() != null ? e1.getMessage() : "";
+			urlErrorProxy = "Error de conexión" + (e1.getMessage() != null ? e1.getMessage() : "");
 		}
 		response.setContentType("text/json");
 		CheckConectivity checkConectivity = new CheckConectivity();

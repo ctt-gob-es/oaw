@@ -28,15 +28,16 @@ import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
 
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.apache.struts.util.LabelValueBean;
 import org.apache.struts.util.MessageResources;
 import org.jfree.data.category.DefaultCategoryDataset;
-import org.odftoolkit.odfdom.OdfElement;
-import org.odftoolkit.odfdom.OdfFileDom;
+import org.odftoolkit.odfdom.pkg.OdfElement;
+import org.odftoolkit.odfdom.pkg.OdfFileDom;
 import org.odftoolkit.odfdom.doc.OdfDocument;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
-import org.odftoolkit.odfdom.doc.office.OdfOfficeAutomaticStyles;
-import org.odftoolkit.odfdom.doc.style.OdfStyle;
+import org.odftoolkit.odfdom.dom.element.office.OfficeAutomaticStylesElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleStyleElement;
 import org.odftoolkit.odfdom.dom.style.OdfStyleFamily;
 import org.odftoolkit.odfdom.dom.style.props.OdfParagraphProperties;
 import org.odftoolkit.odfdom.dom.style.props.OdfTableCellProperties;
@@ -49,8 +50,6 @@ import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
-
-import com.sun.org.apache.xml.internal.dtm.ref.DTMNodeList;
 
 import ca.utoronto.atrc.tile.accessibilitychecker.Evaluation;
 import ca.utoronto.atrc.tile.accessibilitychecker.Evaluator;
@@ -89,7 +88,6 @@ import es.inteco.view.forms.ComplexityViewListForm;
 /**
  * The Class OpenOfficeGlobalReportBuilder.
  */
-@SuppressWarnings("restriction")
 public final class OpenOfficeGlobalReportBuilder {
 	/** The Constant OBSERVATORY_GRAPHIC_GLOBAL_PUNTUATION_COMPLIANCE_AMBIT_PRIMARY_MARK_TITLE. */
 	private static final String OBSERVATORY_GRAPHIC_GLOBAL_PUNTUATION_COMPLIANCE_AMBIT_PRIMARY_MARK_TITLE = "observatory.graphic.global.puntuation.compliance.ambit.primary.mark.title";
@@ -492,7 +490,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	private static void generateClasificationStatiticsTableGlobal(final OdfTextDocument odt, final OdfFileDom odfFileContent, String[] tagsToFiler, final String[] exObsIds, Connection c,
 			String tagName) throws Exception, SAXException, IOException, ParserConfigurationException {
 		List<GlobalReportStatistics> gre1 = RastreoDAO.getGlobalReportStatisticsByAmbit(c, tagsToFiler, exObsIds);
-		List<GlobalReportStatistics> gre2 = RastreoDAO.getGlobalReportStatisticsByTag(c, tagsToFiler, exObsIds, tagName);
+		//List<GlobalReportStatistics> gre2 = RastreoDAO.getGlobalReportStatisticsByTag(c, tagsToFiler, exObsIds, tagName);
 		String header0 = "";
 		String header1 = messageResources.getMessage(HEADER_NUM_SITIOS_WEB);
 		// For each clasification a table
@@ -685,7 +683,7 @@ public final class OpenOfficeGlobalReportBuilder {
 						String checks = AnalisisDatos.getExecutedChecks(c, evaluationForm.getIdAnalysis());
 						if(!checks.isEmpty()){
 							String[] parts = checks.split(",");
-							if(Integer.parseInt(parts[1]) >= 500){ //Si el check es de pdfs. //TODO Actualizar la condicion si aparecen nuevos checks por encima de 500
+							if(Integer.parseInt(parts[1]) >= 500){ // si el check es de pdfs. //TODO Actualizar la condicion si aparecen nuevos checks por encima de 500
 								evaluationForm.setHtml(false);
 							}
 						else {
@@ -1103,7 +1101,7 @@ public final class OpenOfficeGlobalReportBuilder {
 
 
 	/**
-	 * Gets the global score by ambit. TODO
+	 * Gets the global score by ambit.
 	 *
 	 * @param messageResources  the message resources
 	 * @param globalGraphics    the global graphics
@@ -1925,12 +1923,38 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @param nodeStr        the node str
 	 * @throws XPathExpressionException the x path expression exception
 	 */
-	private static void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText, final String nodeStr) throws XPathExpressionException {
-		XPath xpath = odt.getXPath();
-		DTMNodeList nodeList = (DTMNodeList) xpath.evaluate(String.format("//%s[contains(text(),'%s')]", nodeStr, oldText), odfFileContent, XPathConstants.NODESET);
+	private static void replaceText(final OdfTextDocument odt,
+            final OdfFileDom odfFileContent,
+            final String oldText,
+            final String newText,
+            final String nodeStr) throws XPathExpressionException {
+
+		if (StringUtils.isEmpty(oldText) || newText == null || StringUtils.isEmpty(nodeStr)) {
+			return;
+		}
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
+
+		final NodeList nodeList = (NodeList) xpath.evaluate(
+				String.format("//%s[contains(text(),'%s')]", nodeStr, oldText),
+				odfFileContent,
+				XPathConstants.NODESET
+		);
+
 		for (int i = 0; i < nodeList.getLength(); i++) {
-			OdfElement node = (OdfElement) nodeList.item(i);
-			node.setTextContent(node.getTextContent().replace(oldText, newText));
+			final Node n = nodeList.item(i);
+			if (!(n instanceof OdfElement)) {
+				continue;
+			}
+			final OdfElement node = (OdfElement) n;
+
+			final String current = node.getTextContent();
+			if (current == null) {
+				// Prevents NPE
+				continue;
+			}
+			if (current.contains(oldText)) {
+				node.setTextContent(current.replace(oldText, newText));
+			}
 		}
 	}
 
@@ -1944,7 +1968,9 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws XPathExpressionException the x path expression exception
 	 */
 	private static void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText) throws XPathExpressionException {
-		replaceText(odt, odfFileContent, oldText, newText, "text:p");
+		if (StringUtils.isNotEmpty(oldText) && newText != null) {
+			replaceText(odt, odfFileContent, oldText, newText, "text:p");
+		}
 	}
 
 	/**
@@ -1958,7 +1984,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	 */
 	protected static void replaceImageGeneric(final OdfTextDocument odt, final String filePath, final String imageNameOdt, final String mymeType) throws Exception {
 		final File f = new File(filePath);
-		final XPath xpath = odt.getXPath();
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		final OdfFileDom odfFileContent = odt.getContentDom();
 		final NodeList nodeList = (NodeList) xpath.evaluate(String.format("//draw:frame[@draw:name = '%s']/draw:image", imageNameOdt), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -2000,7 +2026,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws Exception the exception
 	 */
 	private static void appendNodeAtMarkerPosition(final OdfTextDocument odt, final OdfFileDom odfFileContent, Node newNode, String markername) throws Exception {
-		XPath xpath = odt.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		// Appends all elements
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format(TEXT_BOOKMARK_START_TEXT_NAME_S, markername), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -2175,7 +2201,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	 */
 	protected static void addImageNext(final OdfTextDocument odt, final String filePath, final String imageNameOdt, final String mymeType, final String prevImageName) throws Exception {
 		final File f = new File(filePath);
-		final XPath xpath = odt.getXPath();
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		final OdfFileDom odfFileContent = odt.getContentDom();
 		final NodeList nodeList = (NodeList) xpath.evaluate(String.format("//draw:frame[@draw:name = '%s']/draw:image", prevImageName + JPG_EXTENSION), odfFileContent, XPathConstants.NODESET);
 		String newImageDOm = "<draw:frame draw:style-name='fr4' draw:name='" + imageNameOdt
@@ -2212,23 +2238,23 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws Exception the exception
 	 */
 	private static void addTableStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle tableStyle = styles.newStyle(OdfStyleFamily.Table);
-		tableStyle.setAttribute("style:name", "TableGraphic");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement tableStyle = styles.newStyleStyleElement(
+        		OdfStyleFamily.Table.getName(),"TableGraphic");
 		tableStyle.setProperty(OdfTableProperties.MarginLeft, "0mm");
 		tableStyle.setProperty(OdfTableProperties.RelWidth, "100%");
 		tableStyle.setProperty(OdfTableProperties.Width, "160mm");
 		tableStyle.setProperty(OdfTableProperties.Align, "left");
-		OdfStyle tableStyleColumn1 = styles.newStyle(OdfStyleFamily.TableColumn);
-		tableStyleColumn1.setAttribute("style:name", "TableGraphicColumn1");
+		StyleStyleElement tableStyleColumn1 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableColumn.getName(),"TableGraphicColumn1");
 		tableStyleColumn1.setProperty(OdfTableColumnProperties.ColumnWidth, "76.5mm");
 		tableStyleColumn1.setProperty(OdfTableColumnProperties.RelColumnWidth, "4367");
-		OdfStyle tableStyleColumn2 = styles.newStyle(OdfStyleFamily.TableColumn);
-		tableStyleColumn2.setAttribute("style:name", "TableGraphicColumn2");
+		StyleStyleElement tableStyleColumn2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableColumn.getName(),"TableGraphicColumn2");
 		tableStyleColumn2.setProperty(OdfTableColumnProperties.ColumnWidth, "83.5mm");
 		tableStyleColumn2.setProperty(OdfTableColumnProperties.RelColumnWidth, "4765");
-		OdfStyle tableStyleCellA1 = styles.newStyle(OdfStyleFamily.TableCell);
-		tableStyleCellA1.setAttribute("style:name", "TableGraphicCellBgGreen");
+		StyleStyleElement tableStyleCellA1 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableCell.getName(),"TableGraphicCellBgGreen");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.BackgroundColor, "#7e9a40");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.Border, "0.5pt solid #000000");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingBottom, "0mm");
@@ -2236,8 +2262,8 @@ public final class OpenOfficeGlobalReportBuilder {
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingRight, "0mm");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingTop, "0mm");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.VerticalAlign, "middle");
-		OdfStyle tableStyleCellA2 = styles.newStyle(OdfStyleFamily.TableCell);
-		tableStyleCellA2.setAttribute("style:name", "TableGraphicCellBgWhite");
+		StyleStyleElement tableStyleCellA2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableCell.getName(),"TableGraphicCellBgWhite");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.BackgroundColor, "#ffffff");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.Border, "0.5pt solid #000000");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingBottom, "0mm");
@@ -2245,8 +2271,8 @@ public final class OpenOfficeGlobalReportBuilder {
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingRight, "0mm");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingTop, "0mm");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.VerticalAlign, "middle");
-		OdfStyle graphicTableHeader = styles.newStyle(OdfStyleFamily.Paragraph);
-		graphicTableHeader.setAttribute("style:name", "GraphicTableHeader");
+		StyleStyleElement graphicTableHeader = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"GraphicTableHeader");
 		graphicTableHeader.setProperty(OdfTextProperties.Color, "#ffffff");
 		graphicTableHeader.setProperty(OdfTextProperties.FontName, "Arial");
 		graphicTableHeader.setProperty(OdfTextProperties.FontNameComplex, "Times New Roman");
@@ -2256,8 +2282,8 @@ public final class OpenOfficeGlobalReportBuilder {
 		graphicTableHeader.setProperty(OdfTextProperties.FontWeightComplex, "bold");
 		graphicTableHeader.setProperty(OdfParagraphProperties.TextAlign, "center");
 		graphicTableHeader.setProperty(OdfParagraphProperties.JustifySingleWord, "false");
-		OdfStyle graphicTableCenter = styles.newStyle(OdfStyleFamily.Paragraph);
-		graphicTableCenter.setAttribute("style:name", "GraphicTableCenter");
+		StyleStyleElement graphicTableCenter = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"GraphicTableCenter");
 		graphicTableCenter.setProperty(OdfTextProperties.Color, "#000000");
 		graphicTableCenter.setProperty(OdfTextProperties.FontName, "Arial");
 		graphicTableCenter.setProperty(OdfTextProperties.FontNameComplex, "Times New Roman");
@@ -2309,7 +2335,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	 */
 	private static void replaceDocumentTitle(final OdfTextDocument odt, final OdfFileDom odfFileContent, String newTitle) throws Exception {
 		if (!org.apache.commons.lang3.StringUtils.isEmpty(newTitle)) {
-			XPath xpath = odt.getXPath();
+			XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 			NodeList nodeList = (NodeList) xpath.evaluate(TEXT_TITLE, odfFileContent, XPathConstants.NODESET);
 			for (int i = 0; i < nodeList.getLength(); i++) {
 				OdfElement node = (OdfElement) nodeList.item(i);
@@ -2326,13 +2352,13 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws Exception the exception
 	 */
 	private static void addHeaderStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle paragraphStyleH2 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH2.setAttribute("style:name", "HeaderStyle2");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement paragraphStyleH2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"HeaderStyle2");
 		paragraphStyleH2.setAttribute("style:parent-style-name", "H2");
 		paragraphStyleH2.setAttribute("style:list-style-name", STYLE_LFO3);
-		OdfStyle paragraphStyleH3 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH3.setAttribute("style:name", "HeaderStyle3");
+		StyleStyleElement paragraphStyleH3 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"HeaderStyle3");
 		paragraphStyleH3.setAttribute("style:parent-style-name", "H3");
 		paragraphStyleH3.setAttribute("style:list-style-name", STYLE_LFO3);
 	}
@@ -2344,9 +2370,9 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws Exception the exception
 	 */
 	private static void addTableHeaderStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle paragraphStyleH2 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH2.setAttribute("style:name", "PTableTitle");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement paragraphStyleH2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"PTableTitle");
 		paragraphStyleH2.setAttribute("style:parent-style-name", "Titulo_tablas");
 		paragraphStyleH2.setProperty(OdfParagraphProperties.MarginTop, "4.23mm");
 		paragraphStyleH2.setProperty(OdfParagraphProperties.MarginBottom, "0mm");
@@ -2392,7 +2418,7 @@ public final class OpenOfficeGlobalReportBuilder {
 	 * @throws XPathExpressionException the x path expression exception
 	 */
 	private static void removeElement(final OdfTextDocument odt, final OdfFileDom odfFileContent, String sectionName) throws XPathExpressionException {
-		XPath xpath = odt.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format(TEXT_SECTION_NAME_S, sectionName), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
 			OdfElement node = (OdfElement) nodeList.item(i);

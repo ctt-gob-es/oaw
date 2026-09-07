@@ -436,8 +436,8 @@ public final class CSSSACUtils {
                 conditionBuilder.append(']');
                 break;
             case Condition.SAC_CLASS_CONDITION:
-                // FIXME: No comprueba el uso de múltiples valores en el attributo
-                // class. Sería algo tipo:
+                // FIXME: No comprueba el uso de multiples valores en el attributo
+                // class. Seria algo tipo:
                 // [ contains(concat(" ",@class," "),concat(" ","value", " ")) ]
                 final AttributeCondition classCond = (AttributeCondition) condition;
                 conditionBuilder.append("[@class='");

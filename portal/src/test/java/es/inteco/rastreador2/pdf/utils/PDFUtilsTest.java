@@ -1,6 +1,6 @@
 package es.inteco.rastreador2.pdf.utils;
 
-import junit.framework.Assert;
+import org.junit.Assert;
 import org.junit.Test;
 
 /**
@@ -23,5 +23,4 @@ public class PDFUtilsTest {
         Assert.assertEquals("prueba_barra", PDFUtils.formatSeedName("Prueba/Barra"));
         Assert.assertEquals("prueba_barra", PDFUtils.formatSeedName("Prueba\\Barra"));
     }
-
 }

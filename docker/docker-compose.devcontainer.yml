@@ -1,0 +1,19 @@
+services:
+  devcontainer:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    volumes:
+      - ..:/workspaces/rastreador-oaw
+      - m2-cache:/root/.m2
+    working_dir: /workspaces/rastreador-oaw/oaw
+    init: true
+    tty: true
+    stdin_open: true
+    entrypoint: ["/bin/sh", "-lc"]
+    command: ["while true; do read -r -t 3600 || true; done"]
+    networks:
+      - oaw-dev
+
+volumes:
+  m2-cache:

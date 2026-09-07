@@ -259,7 +259,6 @@ public final class BasicServiceExport {
 		try {
 			Logger.putLog("PDF comprimido a ZIP correctamente. Tamaño: " + Files.size(Paths.get(reportCompressFile)), BasicServiceExport.class, Logger.LOG_LEVEL_WARNING);
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		return reportCompressFile;

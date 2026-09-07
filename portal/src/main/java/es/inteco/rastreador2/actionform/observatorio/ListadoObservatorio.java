@@ -17,8 +17,6 @@ package es.inteco.rastreador2.actionform.observatorio;
 
 import java.util.List;
 
-import es.inteco.rastreador2.actionform.etiquetas.EtiquetaForm;
-
 /**
  * The Class ListadoObservatorio.
  */

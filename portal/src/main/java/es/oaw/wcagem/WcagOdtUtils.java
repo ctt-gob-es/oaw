@@ -7,24 +7,27 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import javax.xml.namespace.NamespaceContext;
 import javax.xml.parsers.DocumentBuilderFactory;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
 
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.struts.util.MessageResources;
-import org.odftoolkit.odfdom.OdfElement;
-import org.odftoolkit.odfdom.OdfFileDom;
+import org.odftoolkit.odfdom.pkg.OdfElement;
+import org.odftoolkit.odfdom.pkg.OdfFileDom;
 import org.odftoolkit.odfdom.doc.OdfDocument;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
 import org.w3c.dom.Element;
@@ -33,11 +36,8 @@ import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 import org.xml.sax.SAXParseException;
 
-import com.sun.org.apache.xml.internal.dtm.ref.DTMNodeList;
-
 import es.gob.oaw.rastreador2.pdf.utils.CheckDescriptionsManager;
 import es.inteco.common.Constants;
-import es.inteco.common.logging.Logger;
 import es.inteco.intav.form.ObservatoryEvaluationForm;
 import es.inteco.intav.form.ObservatoryLevelForm;
 import es.inteco.intav.form.ObservatorySubgroupForm;
@@ -218,17 +218,49 @@ public class WcagOdtUtils {
 		return DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream(newElement.getBytes())).getDocumentElement();
 	}
 
-	private static void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText, final String nodeStr) throws XPathExpressionException {
-		XPath xpath = odt.getXPath();
-		DTMNodeList nodeList = (DTMNodeList) xpath.evaluate(String.format("//%s[contains(text(),'%s')]", nodeStr, oldText), odfFileContent, XPathConstants.NODESET);
+	private static void replaceText(final OdfTextDocument odt,
+            final OdfFileDom odfFileContent,
+            final String oldText,
+            final String newText,
+            final String nodeStr) throws XPathExpressionException {
+
+		if (StringUtils.isEmpty(oldText) || newText == null || StringUtils.isEmpty(nodeStr)) {
+			return;
+		}
+		final XPath xpath = newOdfXPath();
+
+		final NodeList nodeList = (NodeList) xpath.evaluate(
+				String.format("//%s[contains(text(),'%s')]", nodeStr, oldText),
+				odfFileContent,
+				XPathConstants.NODESET
+		);
+
 		for (int i = 0; i < nodeList.getLength(); i++) {
-			OdfElement node = (OdfElement) nodeList.item(i);
-			node.setTextContent(node.getTextContent().replace(oldText, newText));
+			final Node n = nodeList.item(i);
+			if (!(n instanceof OdfElement)) {
+				continue;
+			}
+			final OdfElement node = (OdfElement) n;
+
+			final String current = node.getTextContent();
+			if (current == null) {
+				// Prevents NPE
+				continue;
+			}
+			if (current.contains(oldText)) {
+				node.setTextContent(current.replace(oldText, newText));
+			}
+		}
+	}
+
+	private static void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText) throws XPathExpressionException {
+		if (StringUtils.isNotEmpty(oldText) && newText != null) {
+			replaceText(odt, odfFileContent, oldText, newText, "text:p");
 		}
 	}
 
 	private static void appendNodeAtMarkerPosition(final OdfTextDocument odt, final OdfFileDom odfFileContent, Node newNode, String markername) throws Exception {
-		XPath xpath = odt.getXPath();
+		XPath xpath = newOdfXPath();
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format("//%s[contains(text(),'%s')]", "text:p", markername), odfFileContent, XPathConstants.NODESET);
 		OdfElement node;
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -242,12 +274,6 @@ public class WcagOdtUtils {
 	private static void appendParagraphToMarker(final OdfTextDocument odt, final OdfFileDom odfFileContent, String marker) throws SAXException, IOException, ParserConfigurationException, Exception {
 		Element p = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(new ByteArrayInputStream("<text:p text:style-name=\"P\"/>".getBytes())).getDocumentElement();
 		appendNodeAtMarkerPosition(odt, odfFileContent, p, marker);
-	}
-
-	private static void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText) throws XPathExpressionException {
-		if (oldText != null && newText != null) {
-			replaceText(odt, odfFileContent, oldText, newText, "text:p");
-		}
 	}
 
 	private static List<String> getWCAGCodes(String value) {
@@ -467,5 +493,34 @@ public class WcagOdtUtils {
 		} else {
 			return "-";
 		}
+	}
+
+	/**
+	 * Gets NamespaceContext for XPath expressions.
+	 *
+	 * @return the Xpath
+	 */
+	private static XPath newOdfXPath() {
+		XPath xpath = XPathFactory.newInstance().newXPath();
+		xpath.setNamespaceContext(new NamespaceContext() {
+			@Override
+			public String getNamespaceURI(String prefix) {
+				if (prefix == null) return "";
+				switch (prefix) {
+					case "office": return "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+					case "text":   return "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+					case "draw":   return "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
+					case "table":  return "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+					case "style":  return "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+					case "xlink":  return "http://www.w3.org/1999/xlink";
+					case "svg":    return "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
+					case "fo":     return "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0";
+					default:       return "";
+				}
+			}
+			@Override public String getPrefix(String namespaceURI) { return null; }
+			@Override public Iterator<String> getPrefixes(String namespaceURI) { return null; }
+		});
+		return xpath;
 	}
 }

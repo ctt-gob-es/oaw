@@ -16,20 +16,24 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.math.BigDecimal;
 import java.util.Comparator;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
 import javax.servlet.http.HttpServletRequest;
+import javax.xml.namespace.NamespaceContext;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpressionException;
+import javax.xml.xpath.XPathFactory;
 
-import org.odftoolkit.odfdom.OdfElement;
-import org.odftoolkit.odfdom.OdfFileDom;
+import org.odftoolkit.odfdom.pkg.OdfElement;
+import org.odftoolkit.odfdom.pkg.OdfFileDom;
+import org.w3c.dom.Node;
+import org.w3c.dom.NodeList;
+import org.apache.commons.lang3.StringUtils;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
-
-import com.sun.org.apache.xml.internal.dtm.ref.DTMNodeList;
 
 import es.inteco.common.Constants;
 import es.inteco.common.logging.Logger;
@@ -89,12 +93,38 @@ public abstract class OpenOfficeDocumentBuilder {
 	 * @param nodeStr        the node str
 	 * @throws XPathExpressionException the x path expression exception
 	 */
-	protected void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText, final String nodeStr) throws XPathExpressionException {
-		XPath xpath = odt.getXPath();
-		DTMNodeList nodeList = (DTMNodeList) xpath.evaluate(String.format("//%s[contains(text(),'%s')]", nodeStr, oldText), odfFileContent, XPathConstants.NODESET);
+	protected void replaceText(final OdfTextDocument odt,
+            final OdfFileDom odfFileContent,
+            final String oldText,
+            final String newText,
+            final String nodeStr) throws XPathExpressionException {
+
+		if (StringUtils.isEmpty(oldText) || newText == null || StringUtils.isEmpty(nodeStr)) {
+			return;
+		}
+		final XPath xpath = newOdfXPath();
+
+		final NodeList nodeList = (NodeList) xpath.evaluate(
+				String.format("//%s[contains(text(),'%s')]", nodeStr, oldText),
+				odfFileContent,
+				XPathConstants.NODESET
+		);
+
 		for (int i = 0; i < nodeList.getLength(); i++) {
-			OdfElement node = (OdfElement) nodeList.item(i);
-			node.setTextContent(node.getTextContent().replace(oldText, newText));
+			final Node n = nodeList.item(i);
+			if (!(n instanceof OdfElement)) {
+				continue;
+			}
+			final OdfElement node = (OdfElement) n;
+
+			final String current = node.getTextContent();
+			if (current == null) {
+				// Prevents NPE
+				continue;
+			}
+			if (current.contains(oldText)) {
+				node.setTextContent(current.replace(oldText, newText));
+			}
 		}
 	}
 
@@ -108,7 +138,7 @@ public abstract class OpenOfficeDocumentBuilder {
 	 * @throws XPathExpressionException the x path expression exception
 	 */
 	protected void replaceText(final OdfTextDocument odt, final OdfFileDom odfFileContent, final String oldText, final String newText) throws XPathExpressionException {
-		if (oldText != null && newText != null) {
+		if (StringUtils.isNotEmpty(oldText) && newText != null) {
 			replaceText(odt, odfFileContent, oldText, newText, "text:p");
 		}
 	}
@@ -274,16 +304,36 @@ public abstract class OpenOfficeDocumentBuilder {
 	protected void replaceImg(final OdfTextDocument odt, final String newImagePath, final String mymeType) throws Exception {
 		final File f = new File(newImagePath);
 		final String imageName = f.getName().substring(0, f.getName().length() - 4);
-		final XPath xpath = odt.getXPath();
+
+		final XPath xpath = newOdfXPath();
 		final OdfFileDom odfFileContent = odt.getContentDom();
-		final DTMNodeList nodeList = (DTMNodeList) xpath.evaluate(String.format("//draw:frame[@draw:name = '%s']/draw:image", imageName), odfFileContent, XPathConstants.NODESET);
+
+		final NodeList nodeList = (NodeList) xpath.evaluate(
+				String.format("//draw:frame[@draw:name = '%s']/draw:image", imageName),
+				odfFileContent,
+				XPathConstants.NODESET
+		);
+
 		for (int i = 0; i < nodeList.getLength(); i++) {
-			final OdfElement node = (OdfElement) nodeList.item(i);
-			final String embededName = node.getAttribute("xlink:href").trim();
-			insertFileInsideODTFile(odt, embededName, f, mymeType);
+			final Node n = nodeList.item(i);
+			if (!(n instanceof OdfElement)) {
+				continue;
+			}
+			final OdfElement node = (OdfElement) n;
+
+			// Prefer namespace-aware access when available; fallback to the attribute name
+			String embeddedName = node.getAttribute("xlink:href");
+			if (embeddedName == null || embeddedName.trim().isEmpty()) {
+				embeddedName = node.getAttributeNS("http://www.w3.org/1999/xlink", "href");
+			}
+			if (embeddedName == null || embeddedName.trim().isEmpty()) {
+				continue; // nothing to replace
+			}
+
+			insertFileInsideODTFile(odt, embeddedName.trim(), f, mymeType);
 		}
-		final String embededName = getEmbededIdImage(tipoObservatorio, f.getName());
-		insertFileInsideODTFile(odt, "Pictures/" + embededName, f, mymeType);
+		final String embeddedName = getEmbededIdImage(tipoObservatorio, f.getName());
+		insertFileInsideODTFile(odt, "Pictures/" + embeddedName, f, mymeType);
 	}
 
 	/**
@@ -339,4 +389,33 @@ public abstract class OpenOfficeDocumentBuilder {
 			final List<ObservatoryEvaluationForm> pageExecutionList, final List<CategoriaForm> categories, final String[] tagsToFilter, final String[] tagsToFilterFixed,
 			final Map<String, Boolean> grpahicConditional, final String[] exObsIds, final Long idBaseTemplate, final Long idSegmentTemplate, final Long idComplexityTemplate,
 			final Long idSegmentEvolTemplate, final String reportTitle) throws Exception;
+
+	/**
+	 * Gets NamespaceContext for XPath expressions.
+	 *
+	 * @return the Xpath
+	 */
+	protected static XPath newOdfXPath() {
+		XPath xpath = XPathFactory.newInstance().newXPath();
+		xpath.setNamespaceContext(new NamespaceContext() {
+			@Override
+			public String getNamespaceURI(String prefix) {
+				if (prefix == null) return "";
+				switch (prefix) {
+					case "office": return "urn:oasis:names:tc:opendocument:xmlns:office:1.0";
+					case "text":  return "urn:oasis:names:tc:opendocument:xmlns:text:1.0";
+					case "draw":  return "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0";
+					case "table": return "urn:oasis:names:tc:opendocument:xmlns:table:1.0";
+					case "style": return "urn:oasis:names:tc:opendocument:xmlns:style:1.0";
+					case "xlink": return "http://www.w3.org/1999/xlink";
+					case "svg":   return "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0";
+					case "fo":    return "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0";
+					default:      return "";
+				}
+			}
+			@Override public String getPrefix(String namespaceURI) { return null; }
+			@Override public Iterator<String> getPrefixes(String namespaceURI) { return null; }
+		});
+		return xpath;
+	}
 }

@@ -13,11 +13,11 @@
 package es.gob.oaw.css.checks;
 
 import com.helger.css.ECSSVersion;
-import com.helger.css.decl.CascadingStyleSheet;
+/*import com.helger.css.decl.CascadingStyleSheet;
 import com.helger.css.decl.visit.CSSVisitor;
 import com.helger.css.reader.CSSReader;
+import com.helger.css.reader.errorhandler.CollectingCSSParseErrorHandler;*/
 import com.helger.css.reader.errorhandler.CSSParseError;
-import com.helger.css.reader.errorhandler.CollectingCSSParseErrorHandler;
 import com.helger.css.writer.CSSWriterSettings;
 
 import es.gob.oaw.css.CSSProblem;
@@ -46,9 +46,9 @@ public class CSSParseableDocumentHandler extends OAWCSSVisitor {
         if (!cssResource.getContent().isEmpty()) {
             try {
                 resource = cssResource;
-                final CollectingCSSParseErrorHandler errorHandler = new CollectingCSSParseErrorHandler();
+                /*final CollectingCSSParseErrorHandler errorHandler = new CollectingCSSParseErrorHandler();
                 final CascadingStyleSheet aCSS = CSSReader.readFromString(cssResource.getContent(), ECSSVersion.CSS30, errorHandler);
-                /*if (aCSS != null) {
+                if (aCSS != null) {
                     CSSVisitor.visitCSS(aCSS, this);
                     for (CSSParseError cssParseError : errorHandler.getAllParseErrors()) {
                         getProblems().add(createCSSParserError(cssParseError));

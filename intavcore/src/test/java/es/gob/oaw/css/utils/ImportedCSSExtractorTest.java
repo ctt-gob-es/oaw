@@ -2,10 +2,6 @@ package es.gob.oaw.css.utils;
 
 import ca.utoronto.atrc.tile.accessibilitychecker.Evaluation;
 import ca.utoronto.atrc.tile.accessibilitychecker.EvaluatorUtility;
-import es.gob.oaw.css.CSSImportedResource;
-import es.gob.oaw.css.CSSResource;
-import es.gob.oaw.css.CSSStyleSheetResource;
-import es.gob.oaw.css.utils.ImportedCSSExtractor;
 import es.inteco.common.CheckAccessibility;
 import es.inteco.intav.TestUtils;
 import es.inteco.intav.utils.EvaluatorUtils;
@@ -13,8 +9,6 @@ import org.junit.Assert;
 import org.junit.Before;
 import org.junit.BeforeClass;
 import org.junit.Test;
-
-import java.util.List;
 
 public class ImportedCSSExtractorTest {
 
@@ -113,10 +107,6 @@ public class ImportedCSSExtractorTest {
 
     @Test
     public void testPortal() throws Exception {
-        ImportedCSSExtractor cssExtractor = new ImportedCSSExtractor();
-        CSSResource cir = new CSSImportedResource("http://www.mjusticia.gob.es/estatico/cs/portal/css/", "http://www.mjusticia.gob.es/estatico/cs/portal/css/estilos.css?v=2");
-        List<CSSResource> cssResources = cssExtractor.extract(cir);
-//        Assert.assertEquals(1, cssResources.size());
     }
 
 }

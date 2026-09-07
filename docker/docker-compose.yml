@@ -2,9 +2,9 @@ networks:
   oaw-dev:
     driver: bridge
     name: oaw-dev
-#solo para usar en windows
-#volumes:
-#  mysql_data:
+# Solo para usar en windows
+volumes:
+  mysql_data:
 
 services:
 
@@ -54,8 +54,8 @@ services:
       - oaw-dev
 
   nginx:
-    #Este contenedor necesita certificados. Se autogeneran y renuevan sólos en el arranque del servicio
-    #La variable CERT_DAYS especifica los días de vigencia del certificado
+    #Este contenedor necesita certificados. Se autogeneran y renuevan solos en el arranque del servicio
+    #La variable CERT_DAYS especifica los dias de vigencia del certificado
     #image: nginx:1.13.8-alpine
     build: ../motor-js/nginx
     volumes:
@@ -64,10 +64,9 @@ services:
       #- ../motor-js/nginx/certs/server.key:/etc/nginx/ssl/server.key
       - ../motor-js/nginx/certs:/etc/nginx/ssl
     environment:
-      # Duración de los certificados del nginx
+      # duracion de los certificados del nginx
       CERT_DAYS: 365
-
-    links:
+    depends_on:
       - renderer-1
       - renderer-2
       - renderer-3
@@ -87,9 +86,9 @@ services:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_ROOT_HOST: "%"
     volumes:
-      - ./mysql/sqls:/docker-entrypoint-initdb.d/
-      - ./volumes/mysql/:/var/lib/mysql/
-       #- mysql_data:/var/lib/mysql #solo si se en un filesystem de windows
+      - ./mysql/sqls:/docker-entrypoint-initdb.d/:ro
+      #- ./volumes/mysql/:/var/lib/mysql/ # solo en un filesystem !=windows
+      - mysql_data:/var/lib/mysql # solo en un filesystem de windows
     container_name: oaw-dev-mysql
     restart: always
     networks:
