@@ -90,12 +90,12 @@ public class Guideline {
         groups = new ArrayList<>();
         hashtableTechniques = new Hashtable<>();
         hashtableSuccessCriteria = new Hashtable<>();
-        hashtableIssues = new Hashtable();
+        hashtableIssues = new Hashtable<>();
         vectorTechniques = new ArrayList<>();
         hashtableTechChecks = new Hashtable<>();
         hashtableScChecks = new Hashtable<>();
-        vectorHtmlGroups = new ArrayList();
-        vectorGuidelineGroups = new ArrayList();
+        vectorHtmlGroups = new ArrayList<>();
+        vectorGuidelineGroups = new ArrayList<>();
         vectorChecksWithoutSc = new ArrayList<>();
     }
 
@@ -147,7 +147,7 @@ public class Guideline {
         return hashtableScChecks.get(stringScId);
     }
 
-    public Map getHashtableIssues() {
+    public Map<?, ?> getHashtableIssues() {
         return hashtableIssues;
     }
 

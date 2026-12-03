@@ -9,13 +9,14 @@ import org.apache.struts.util.MessageResources;
 import org.junit.AfterClass;
 import org.junit.BeforeClass;
 import org.junit.Test;
+import org.junit.Assert;
 
 import com.mysql.cj.jdbc.MysqlConnectionPoolDataSource;
 
 import es.inteco.intav.datos.AnalisisDatos;
 import es.inteco.rastreador2.pdf.builder.AnonymousResultExportPdfUNE2012;
 import es.inteco.rastreador2.pdf.utils.PrimaryExportPdfUtils;
-import junit.framework.Assert;
+
 
 /**
  * Created by alvaro on 2/7/17.

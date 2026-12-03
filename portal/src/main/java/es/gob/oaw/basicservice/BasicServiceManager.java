@@ -32,7 +32,7 @@ import java.util.TreeMap;
 import org.apache.commons.mail.EmailException;
 import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.struts.util.MessageResources;
-import org.jopendocument.dom.spreadsheet.SpreadSheet;
+import org.odftoolkit.odfdom.doc.OdfSpreadsheetDocument;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
 
 import es.gob.oaw.basicservice.historico.CheckHistoricoService;
@@ -242,9 +242,9 @@ public class BasicServiceManager {
 					// ODS REPORT
 					
 					
-					SpreadSheet ods = WcagOdsUtils.generateOds(report, pdfActive);
+					OdfSpreadsheetDocument ods = WcagOdsUtils.generateOds(report, pdfActive);
 					File outputFile = new File(new File(pdfPath).getParentFile().getPath() + "/Informe Revision Accesibilidad - Sitios web.ods");
-					ods.saveAs(outputFile);
+					ods.save(outputFile);
 					// XLSX REPORT
 					Workbook wb = WcagXlsxUtils.generateXlsx(report, pdfActive);
 					File outputFilexlsx = new File(new File(pdfPath).getParentFile().getPath() + "/Informe Revision Accesibilidad - Sitios web.xlsx");

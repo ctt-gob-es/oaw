@@ -1,6 +1,7 @@
 package es.gob.oaw;
 
-import junit.framework.Assert;
+import static org.junit.Assert.assertEquals;
+
 import org.junit.Test;
 import es.gob.oaw.sim.MailSimProvider;
 import es.gob.oaw.smtp.MailSmtpProvider;
@@ -13,13 +14,13 @@ public class MailProviderFactoryTest {
     @Test
     public void getMailSmtpProvider() {
         final MailProvider provider = MailProviderFactory.getMailProvider("smtp");
-        Assert.assertEquals(MailSmtpProvider.class, provider.getClass());
+        assertEquals(MailSmtpProvider.class, provider.getClass());
     }
 
     @Test
     public void getMailSimProvider() {
         final MailProvider provider = MailProviderFactory.getMailProvider("sim");
-        Assert.assertEquals(MailSimProvider.class, provider.getClass());
+        assertEquals(MailSimProvider.class, provider.getClass());
     }
 
     @Test(expected = IllegalArgumentException.class)

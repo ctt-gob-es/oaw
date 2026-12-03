@@ -179,14 +179,15 @@ public class CheckTest {
 
     private static String getText(String key) throws Exception {
         File f = new File("/usr/share/eclipse/workspace/intav/resources/ApplicationResources_es.properties");
-        BufferedReader br = new BufferedReader(new FileReader(f));
-        if (f.exists()) {
-            String message = br.readLine();
-            while (message != null) {
-                if (message.startsWith(key)) {
-                    return message;
+        try (BufferedReader br = new BufferedReader(new FileReader(f))) {
+            if (f.exists()) {
+                String message = br.readLine();
+                while (message != null) {
+                    if (message.startsWith(key)) {
+                        return message;
+                    }
+                    message = br.readLine();
                 }
-                message = br.readLine();
             }
         }
         return key;

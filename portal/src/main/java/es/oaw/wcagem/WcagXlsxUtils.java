@@ -18,13 +18,13 @@ import org.apache.poi.xssf.usermodel.XSSFFormulaEvaluator;
 import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 
-import es.inteco.common.logging.Logger;
+
 import es.inteco.plugin.dao.DataBaseManager;
 import es.inteco.rastreador2.actionform.semillas.PlantillaForm;
 import es.inteco.rastreador2.dao.plantilla.PlantillaDAO;
 
 /**
- * The Class WcagOdsUtils.
+ * The Class WcagXlsxUtils.
  * 
  * Generates an ods
  * 
@@ -41,7 +41,7 @@ public final class WcagXlsxUtils {
 	/** The Constant EARL_CANNOT_TELL. */
 	private static final String EARL_CANNOT_TELL = "earl:cantTell";
 	/** Default value N/A */
-	private static final String DEFAULT_VALUE_NA = "N/A";
+	//private static final String DEFAULT_VALUE_NA = "N/A";
 	/** Default value N/T */
 	private static final String DEFAULT_VALUE_NT = "N/T";
 

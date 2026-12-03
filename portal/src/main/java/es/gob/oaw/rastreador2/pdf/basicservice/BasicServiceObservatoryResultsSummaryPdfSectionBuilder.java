@@ -47,6 +47,7 @@ import es.inteco.rastreador2.intav.form.ScoreForm;
 import es.inteco.rastreador2.pdf.utils.PDFUtils;
 import es.inteco.rastreador2.utils.ResultadosAnonimosObservatorioUNEEN2019Utils;
 
+
 /**
  * Created by mikunis on 1/16/17.
  */

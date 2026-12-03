@@ -43,7 +43,7 @@ public class Identifier {
         return nameElement;
     }
 
-    public Map getHashtableAttributes() {
+    public Map<?, ?> getHashtableAttributes() {
         return hashtableAttributes;
     }
 

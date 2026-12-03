@@ -7,10 +7,9 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 import org.apache.commons.io.FileUtils;
-import org.jopendocument.dom.ODValueType;
-import org.jopendocument.dom.spreadsheet.MutableCell;
-import org.jopendocument.dom.spreadsheet.Sheet;
-import org.jopendocument.dom.spreadsheet.SpreadSheet;
+import org.odftoolkit.odfdom.doc.OdfSpreadsheetDocument;
+import org.odftoolkit.odfdom.doc.table.OdfTable;
+import org.odftoolkit.odfdom.doc.table.OdfTableCell;
 
 import es.inteco.plugin.dao.DataBaseManager;
 import es.inteco.rastreador2.actionform.semillas.PlantillaForm;
@@ -34,7 +33,7 @@ public final class WcagOdsUtils {
 	/** The Constant EARL_CANNOT_TELL. */
 	private static final String EARL_CANNOT_TELL = "earl:cantTell";
 	/** Default value N/A */
-	private static final String DEFAULT_VALUE_NA = "N/A";
+	//private static final String DEFAULT_VALUE_NA = "N/A";
 	/** Default value N/T */
 	private static final String DEFAULT_VALUE_NT = "N/T";
 
@@ -61,50 +60,84 @@ public final class WcagOdsUtils {
 	 * @return the spread sheet
 	 * @throws Exception the exception
 	 */
-	public static SpreadSheet generateOds(final WcagEmReport report, boolean pdfActive) throws Exception {
+	public static OdfSpreadsheetDocument generateOds(final WcagEmReport report, boolean pdfActive) throws Exception {
 		// Get file from database
 		File inputFile = getOdsTemplate();
-		// Load template
-		final SpreadSheet workbook = SpreadSheet.createFromFile(inputFile);
+		if (inputFile == null) {
+            throw new IllegalStateException("ODS template not found in database (Plantilla type 'ods').");
+        }
+		return generateOds(inputFile, report, pdfActive);	
+	}
+
+	public static OdfSpreadsheetDocument generateOds(final File templateOds,
+    		final WcagEmReport report,
+            final boolean pdfActive) throws Exception {
+		if (templateOds == null || !templateOds.exists() || !templateOds.isFile()) {
+			throw new IllegalArgumentException("Template ODS file is missing or invalid: " + templateOds);
+		}
+
+		// ODFDOM 0.9.0: loadDocument returns OdfDocument (base), then cast
+		final org.odftoolkit.odfdom.doc.OdfDocument odf =
+				org.odftoolkit.odfdom.doc.OdfDocument.loadDocument(templateOds);
+
+		if (!(odf instanceof OdfSpreadsheetDocument)) {
+			throw new IllegalArgumentException("Template is not an ODS spreadsheet: " + templateOds);
+		}
+
+		final OdfSpreadsheetDocument workbook = (OdfSpreadsheetDocument) odf;
+
+		// Fill cells (shared logic)
+		fillWorkbook(workbook, report, pdfActive);
+
+		return workbook;
+	}
+
+	private static void fillWorkbook(final OdfSpreadsheetDocument workbook,
+    		final WcagEmReport report,
+            final boolean pdfActive) throws Exception {
 		// Date
-		final Sheet sheetAmbit = workbook.getSheet("01.Definición de ámbito");
+		final OdfTable sheetAmbit = getSheet(workbook, "01.Definición de ámbito");
 		DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyy");
-		sheetAmbit.getCellAt("C35").setValue(fmt.format(OffsetDateTime.now(ZoneId.of("Europe/Madrid"))));
+		setCellString(sheetAmbit, "C35", fmt.format(OffsetDateTime.now(ZoneId.of("Europe/Madrid"))));
 		// filt techs
-		final Sheet sheetTech = workbook.getSheet("02.Tecnologías");
-		sheetTech.getCellAt("C9").setValue("Sí");
-		sheetTech.getCellAt("C12").setValue("Sí");
-		sheetTech.getCellAt("C13").setValue("Sí");
-		final Sheet sheet = workbook.getSheet("03.Muestra");
+		final OdfTable sheetTech = getSheet(workbook, "02.Tecnologías");
+		setCellString(sheetTech, "C9", "Sí");
+        setCellString(sheetTech, "C12", "Sí");
+        setCellString(sheetTech, "C13", "Sí");
+        final OdfTable sheetSample = getSheet(workbook, "03.Muestra");
 		int resultsProcessed = 0;
 		int initRow = 8; // Initial rowcount
 		final List<Webpage> webpageList = report.getGraph().get(0).getStructuredSample().getWebpage();
 		final List<NoWebpage> nowebpageList = report.getGraph().get(0).getStructuredSample().getNoWebpage();
-		final int totalWebPages = webpageList.size();
-		final int totalNonWebPages = nowebpageList.size();
+		final int totalWebPages = webpageList != null ? webpageList.size() : 0;
+		final int totalNonWebPages = nowebpageList != null ? nowebpageList.size() : 0;
 		fillNotTell(workbook, totalWebPages < MAX_PAGES ? totalWebPages : MAX_PAGES, totalNonWebPages < MAX_PAGES ? totalNonWebPages : MAX_PAGES);
-		for (Webpage webpage : webpageList) {
-			if (resultsProcessed < MAX_PAGES) {
-				resultsProcessed++;
-				sheet.getCellAt("C" + initRow).setValue(webpage.getTitle(), ODValueType.STRING, true, false);
-				sheet.getCellAt("D" + initRow).setValue("Página Web", ODValueType.STRING, true, false);
-				sheet.getCellAt("E" + initRow).setValue("", ODValueType.STRING, true, false);
-				sheet.getCellAt("F" + initRow).setValue(webpage.getSource(), ODValueType.STRING, true, false);
-				initRow++;
+		if (webpageList != null) {
+			for (Webpage webpage : webpageList) {
+				if (resultsProcessed < MAX_PAGES) {
+					resultsProcessed++;
+					setCellString(sheetSample, "C" + initRow, webpage.getTitle());
+					setCellString(sheetSample, "D" + initRow, "Página Web");
+					setCellString(sheetSample, "E" + initRow, "");
+					setCellString(sheetSample, "F" + initRow, webpage.getSource());
+					initRow++;
+				}
 			}
 		}
-		for (NoWebpage nowebpage : nowebpageList) {
-			if (resultsProcessed < MAX_PAGES) {
-				resultsProcessed++;
-				sheet.getCellAt("C" + initRow).setValue(nowebpage.getTitle(), ODValueType.STRING, true, false);
-				sheet.getCellAt("D" + initRow).setValue("Documento no web", ODValueType.STRING, true, false);
-				sheet.getCellAt("E" + initRow).setValue("", ODValueType.STRING, true, false);
-				sheet.getCellAt("F" + initRow).setValue(nowebpage.getSource(), ODValueType.STRING, true, false);
-				initRow++;
+		if (nowebpageList != null) {
+			for (NoWebpage nowebpage : nowebpageList) {
+				if (resultsProcessed < MAX_PAGES) {
+					resultsProcessed++;
+					setCellString(sheetSample, "C" + initRow, nowebpage.getTitle());
+                    setCellString(sheetSample, "D" + initRow, "Documento no web");
+                    setCellString(sheetSample, "E" + initRow, "");
+                    setCellString(sheetSample, "F" + initRow, nowebpage.getSource());
+					initRow++;
+				}
 			}
 		}
-		final Sheet sheetR9 = workbook.getSheet("R9.Web");
-		final Sheet sheetR10 = workbook.getSheet("R10.Documentos no web");
+		final OdfTable sheetR9 = getSheet(workbook, "R9.Web");
+		final OdfTable sheetR10 = getSheet(workbook, "R10.Documentos no web");
 		
 		resultsProcessed = 0;
 		for (AuditResult auditResult : report.getGraph().get(0).getAuditResult()) {
@@ -222,12 +255,11 @@ public final class WcagOdsUtils {
 			}
 		}
 		// R10 - Fill results
-		setNoWebPages(sheetR10, nowebpageList.size(), pdfActive);
-//		FileUtils.doWithLock(f, transf)
-		return workbook;
+		setNoWebPages(sheetR10, totalNonWebPages, pdfActive);
+		//FileUtils.doWithLock(f, transf)
 	}
 
-	private static void setNoWebPages(Sheet sheetR10, int numElements, boolean pdfActive) {
+	private static void setNoWebPages(OdfTable sheetR10, int numElements, boolean pdfActive) {
 		
 		// N/T
 		fillResultNoWeb(sheetR10, numElements, 57, DEFAULT_VALUE_NT);
@@ -282,21 +314,20 @@ public final class WcagOdsUtils {
 	 * @param auditResult  the audit result
 	 * @param initRowValue the init row value
 	 */
-	private static void fillResult(final Sheet sheet, AuditResult auditResult, final int initRowValue) {
+	private static void fillResult(final OdfTable sheet, AuditResult auditResult, final int initRowValue) {
 		int initRow = initRowValue;
 		int resultsProcessed = 0;
 		for (HasPart hasPart : auditResult.getHasPart()) {
 			if (resultsProcessed < MAX_PAGES) {
 				String doc = (String) hasPart.getAdditionalProperties().get("Document");
-				if (!doc.contains("pdf")){
-				final MutableCell<SpreadSheet> cellAt = sheet.getCellAt("D" + initRow);
-				cellAt.clearValue();
-				cellAt.setValue(odsOutcome(hasPart.getResult().getOutcome()));
-				resultsProcessed++;
-				initRow++;
+				if (doc != null && !doc.contains("pdf")){
+					clearCell(sheet, "D" + initRow);
+					setCellString(sheet, "D" + initRow, odsOutcome(hasPart.getResult().getOutcome()));
+					resultsProcessed++;
+					initRow++;
+				}
 			}
 		}
-	}
 	}
 
 	/**
@@ -306,21 +337,20 @@ public final class WcagOdsUtils {
 	 * @param auditResult  the audit result
 	 * @param initRowValue the init row value
 	 */
-	private static void fillResultPdf(final Sheet sheet, AuditResult auditResult, final int initRowValue) {
+	private static void fillResultPdf(final OdfTable sheet, AuditResult auditResult, final int initRowValue) {
 		int initRow = initRowValue;
 		int resultsProcessed = 0;
 		for (HasPart hasPart : auditResult.getHasPart()) {
 			if (resultsProcessed < MAX_PAGES) {
 				String doc = (String) hasPart.getAdditionalProperties().get("Document");
-				if (doc.contains("pdf")){
-				final MutableCell<SpreadSheet> cellAt = sheet.getCellAt("D" + initRow);
-				cellAt.clearValue();
-				cellAt.setValue(odsOutcome(hasPart.getResult().getOutcome()));
-				resultsProcessed++;
-				initRow++;
+				if (doc != null && doc.contains("pdf")){
+					clearCell(sheet, "D" + initRow);
+					setCellString(sheet, "D" + initRow, odsOutcome(hasPart.getResult().getOutcome()));
+					resultsProcessed++;
+					initRow++;
+				}
 			}
 		}
-	}
 	}
 
 	
@@ -332,17 +362,15 @@ public final class WcagOdsUtils {
 	 * @param numNoWebPages
 	 * @param initRowValue
 	 */
-	private static void fillResultNoWeb(final Sheet sheet, int numNoWebPages, final int initRowValue, String defaultValue) {
+	private static void fillResultNoWeb(final OdfTable sheet, int numNoWebPages, final int initRowValue, String defaultValue) {
 		int initRow = initRowValue;
 		int resultsProcessed = 0;
 		for (int i = 0; i < numNoWebPages; i++) {
-			if (resultsProcessed < MAX_PAGES) {
-				final MutableCell<SpreadSheet> cellAt = sheet.getCellAt("D" + initRow);
-				cellAt.clearValue();
-				cellAt.setValue(defaultValue);
-				resultsProcessed++;
-				initRow++;
-			}
+			if (resultsProcessed >= MAX_PAGES) break;
+			clearCell(sheet, "D" + initRow);
+            setCellString(sheet, "D" + initRow, defaultValue);
+			resultsProcessed++;
+			initRow++;
 		}
 	}
 
@@ -352,54 +380,54 @@ public final class WcagOdsUtils {
 	 * @param workbook   the workbook
 	 * @param totalPages the total pages
 	 */
-	private static void fillNotTell(final SpreadSheet workbook, final int totalWebPages, final int totalNonWebPages) {
-		final Sheet sheetR5 = workbook.getSheet("R5.Genéricos");
+	private static void fillNotTell(final OdfSpreadsheetDocument workbook, final int totalWebPages, final int totalNonWebPages) {
+		final OdfTable sheetR5 = getSheet(workbook, "R5.Genéricos");
 		int tableRowIndex = 19;
 		while (tableRowIndex <= 129) {
 			for (int i = 0; i < totalWebPages; i++) {
-				sheetR5.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR5, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
-		final Sheet sheetR6 = workbook.getSheet("R6.Voz");
+		final OdfTable sheetR6 = getSheet(workbook, "R6.Voz");
 		tableRowIndex = 19;
 		while (tableRowIndex <= 737) {
 			for (int i = 0; i < totalWebPages; i++) {
-				sheetR6.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR6, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
-		final Sheet sheetR9 = workbook.getSheet("R9.Web");
+		final OdfTable sheetR9 = getSheet(workbook, "R9.Web");
 		tableRowIndex = 19;
 		while (tableRowIndex <= 1915) {
 			for (int i = 0; i < totalWebPages; i++) {
-				sheetR9.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR9, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
 		
-		final Sheet sheetR10 = workbook.getSheet("R10.Documentos no web");
+		final OdfTable sheetR10 = getSheet(workbook, "R10.Documentos no web");
 		tableRowIndex = 19;
 		while (tableRowIndex <= 1725) {
 			for (int i = 0; i < totalNonWebPages; i++) {
-				sheetR10.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR10, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
 		
-		final Sheet sheetR11 = workbook.getSheet("R11.Software");
+		final OdfTable sheetR11 = getSheet(workbook, "R11.Software");
 		tableRowIndex = 19;
 		while (tableRowIndex <= 243) {
 			for (int i = 0; i < totalWebPages; i++) {
-				sheetR11.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR11, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
-		final Sheet sheetR12 = workbook.getSheet("R12.ServiciosApoyo");
+		final OdfTable sheetR12 = getSheet(workbook, "R12.ServiciosApoyo");
 		tableRowIndex = 19;
 		while (tableRowIndex <= 205) {
 			for (int i = 0; i < totalWebPages; i++) {
-				sheetR12.getCellAt("D" + (i + tableRowIndex)).setValue("N/T");
+				setCellString(sheetR12, "D" + (i + tableRowIndex), DEFAULT_VALUE_NT);
 			}
 			tableRowIndex = tableRowIndex + 38;
 		}
@@ -425,4 +453,78 @@ public final class WcagOdsUtils {
 			return "N/T";
 		}
 	}
+
+    // ODFDOM helpers
+    private static OdfTable getSheet(OdfSpreadsheetDocument doc, String sheetName) {
+        OdfTable table = doc.getTableByName(sheetName);
+        if (table == null) {
+            throw new IllegalArgumentException("Sheet/table not found in ODS template: " + sheetName);
+        }
+        return table;
+    }
+
+    private static void clearCell(OdfTable table, String a1) {
+        OdfTableCell cell = getCell(table, a1);
+        // In ODFDOM, easiest safe "clear" is setting empty string (keeps styling)
+        cell.setStringValue("");
+    }
+
+    private static void setCellString(OdfTable table, String a1, String value) {
+        OdfTableCell cell = getCell(table, a1);
+        cell.setStringValue(value != null ? value : "");
+    }
+
+    private static OdfTableCell getCell(OdfTable table, String a1) {
+        CellRef ref = CellRef.parseA1(a1);
+        // OdfTableCell indexing is 0-based:
+        return table.getCellByPosition(ref.colIdx, ref.rowIdx);
+    }
+
+    /**
+     * Minimal A1 parser: "C35" -> col=2, row=34 (0-based)
+     */
+    private static final class CellRef {
+        final int colIdx;
+        final int rowIdx;
+
+        private CellRef(int colIdx, int rowIdx) {
+            this.colIdx = colIdx;
+            this.rowIdx = rowIdx;
+        }
+
+        static CellRef parseA1(String a1) {
+            if (a1 == null || a1.trim().isEmpty()) {
+                throw new IllegalArgumentException("Cell reference is null/empty");
+            }
+            String s = a1.trim().toUpperCase();
+
+            int i = 0;
+            while (i < s.length() && Character.isLetter(s.charAt(i))) i++;
+            if (i == 0 || i == s.length()) {
+                throw new IllegalArgumentException("Invalid A1 reference: " + a1);
+            }
+
+            String colPart = s.substring(0, i);
+            String rowPart = s.substring(i);
+
+            int col = 0;
+            for (int k = 0; k < colPart.length(); k++) {
+                char ch = colPart.charAt(k);
+                if (ch < 'A' || ch > 'Z') {
+                    throw new IllegalArgumentException("Invalid column in A1 reference: " + a1);
+                }
+                col = col * 26 + (ch - 'A' + 1);
+            }
+            int row;
+            try {
+                row = Integer.parseInt(rowPart);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("Invalid row in A1 reference: " + a1, e);
+            }
+            if (row <= 0) {
+                throw new IllegalArgumentException("Row must be >= 1 in A1 reference: " + a1);
+            }
+            return new CellRef(col - 1, row - 1);
+        }
+    }
 }

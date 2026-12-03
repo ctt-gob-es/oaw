@@ -414,7 +414,6 @@ public final class IntavUtils {
 	public static ScoreForm generateScores2(final MessageResources messageResources, final java.util.List<ObservatoryEvaluationForm> evaList) {
 		final ScoreForm scoreForm = new ScoreForm();
 		int suitabilityGroups = 0;
-		BigDecimal totalScore = new BigDecimal(0);
 		for (ObservatoryEvaluationForm evaluationForm : evaList) {
 			scoreForm.setTotalScore(scoreForm.getTotalScore().add(evaluationForm.getScore()));
 			// Codigo duplicado en IntavUtils

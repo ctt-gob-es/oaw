@@ -9,9 +9,6 @@ import lombok.Setter;
 @NoArgsConstructor
 public class ValidatorForm {
 
-    /** The Constant serialVersionUID. */
-	private static final long serialVersionUID = 2792056465019141849L;
-	
 	/** The status. */
 	private Integer status;
 	
@@ -21,6 +18,5 @@ public class ValidatorForm {
 
 	/** The percentage of pdf allowed in a crawling */
 	private Integer pdfPercentage;
-	
     
 }

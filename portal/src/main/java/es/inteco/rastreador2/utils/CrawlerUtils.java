@@ -413,7 +413,7 @@ public final class CrawlerUtils {
 	 * @param exception the exception
 	 * @param clazz     the clazz
 	 */
-	public static void warnAdministrators(final Exception exception, final Class clazz) {
+	public static void warnAdministrators(final Exception exception, final Class<?> clazz) {
 		Logger.putLog("Excepción: ", clazz, Logger.LOG_LEVEL_ERROR, exception);
 		try {
 			final PropertiesManager pmgr = new PropertiesManager();

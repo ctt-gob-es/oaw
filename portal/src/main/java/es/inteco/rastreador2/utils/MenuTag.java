@@ -21,7 +21,7 @@ import javax.servlet.jsp.JspException;
 import javax.servlet.jsp.JspWriter;
 import javax.servlet.jsp.tagext.TagSupport;
 import java.io.IOException;
-import java.util.ArrayList;
+import java.util.Collection;
 
 /**
  * The Class MenuTag.
@@ -30,65 +30,93 @@ public class MenuTag extends TagSupport {
 
     /** The Constant serialVersionUID. */
     private static final long serialVersionUID = 1L;
-    
+
     /** The roles. */
     private String roles = null;
-    
     /** The no roles. */
     private String noRoles = null;
 
     /**
-	 * Gets the roles.
-	 *
-	 * @return the roles
-	 */
-    public String getRoles() {
-        return roles;
-    }
+     * Gets the roles.
+     *
+     * @return the roles
+     */
+    public String getRoles() { return roles; }
 
     /**
-	 * Sets the roles.
-	 *
-	 * @param roles the new roles
-	 */
-    public void setRoles(String roles) {
-        this.roles = roles;
-    }
+     * Sets the roles.
+     *
+     * @param roles the new roles
+     */
+    public void setRoles(String roles) { this.roles = roles; }
 
     /**
-	 * Gets the no roles.
-	 *
-	 * @return the no roles
-	 */
-    public String getNoRoles() {
-        return noRoles;
-    }
+     * Gets the no roles.
+     *
+     * @return the no roles
+     */
+    public String getNoRoles() { return noRoles; }
 
     /**
-	 * Sets the no roles.
-	 *
-	 * @param noRoles the new no roles
-	 */
-    public void setNoRoles(String noRoles) {
-        this.noRoles = noRoles;
-    }
+     * Sets the no roles.
+     *
+     * @param noRoles the new no roles
+     */
+    public void setNoRoles(String noRoles) { this.noRoles = noRoles; }
 
     /**
-	 * Contains user rol.
-	 *
-	 * @param userRoles the user roles
-	 * @return true, if successful
-	 */
-    private boolean containsUserRol(String userRoles) {
-        ArrayList<String> role = (ArrayList<String>) pageContext.getSession().getAttribute(Constants.ROLE);
-        String[] roles = userRoles.split(";");
-        boolean hasRol = false;
-        for (int i = 0; i < roles.length && !hasRol; i++) {
-            if (role.contains(roles[i])) {
-                hasRol = true;
+     * Checks whether current user has at least one of the required roles.
+     * Secure-by-default: if session roles are missing, returns false.
+     */
+    private boolean containsUserRol(String requiredRoles) {
+        if (requiredRoles == null) {
+            return false;
+        }
+
+        // Session may not exist in some error/redirect flows
+        if (pageContext.getSession() == null) {
+            return false;
+        }
+
+        final Object sessionRolesObj = pageContext.getSession().getAttribute(Constants.ROLE);
+        if (sessionRolesObj == null) {
+            return false;
+        }
+
+        final String[] required = requiredRoles.split(";");
+        if (required.length == 0) {
+            return false;
+        }
+
+        // Support the most common representations without crashing
+        if (sessionRolesObj instanceof Collection) {
+            Collection<Object> sessionRoles = (Collection<Object>) sessionRolesObj;
+            for (String r : required) {
+                if (r != null && sessionRoles.contains(r)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        if (sessionRolesObj instanceof String) {
+            String sessionRoles = (String) sessionRolesObj;
+            for (String r : required) {
+                if (r != null && sessionRoles.contains(r)) { // conservative; could be improved to exact match
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Fallback: single role object in session
+        final String singleRole = String.valueOf(sessionRolesObj);
+        for (String r : required) {
+            if (r != null && r.equals(singleRole)) {
+                return true;
             }
         }
-        return hasRol;
+        return false;
     }
 
     /**
@@ -97,13 +125,19 @@ public class MenuTag extends TagSupport {
 	 * @return the int
 	 * @throws JspException the jsp exception
 	 */
+    @Override
     public int doStartTag() throws JspException {
+        // If roles attribute is not provided, never show
+        if (this.roles == null) {
+            return SKIP_BODY;
+        }
+
         if (this.noRoles != null) {
-            if (this.roles != null && containsUserRol(this.roles) && !containsUserRol(this.noRoles)) {
+            if (containsUserRol(this.roles) && !containsUserRol(this.noRoles)) {
                 return EVAL_BODY_INCLUDE;
             }
         } else {
-            if (this.roles != null && containsUserRol(this.roles)) {
+            if (containsUserRol(this.roles)) {
                 return EVAL_BODY_INCLUDE;
             }
         }
@@ -116,6 +150,7 @@ public class MenuTag extends TagSupport {
 	 * @return the int
 	 * @throws JspException the jsp exception
 	 */
+    @Override
     public int doEndTag() throws JspException {
         // Imprime el elemento de cierre.
         JspWriter writer = pageContext.getOut();
@@ -124,8 +159,6 @@ public class MenuTag extends TagSupport {
         } catch (IOException e) {
             throw new JspException(e);
         }
-
         return EVAL_PAGE;
     }
-
 }
