@@ -29,7 +29,6 @@ import org.apache.struts.util.MessageResources;
 
 import es.inteco.common.Constants;
 import es.inteco.common.logging.Logger;
-import es.inteco.common.properties.PropertiesManager;
 import es.inteco.intav.form.AspectScoreForm;
 import es.inteco.intav.form.ObservatoryEvaluationForm;
 import es.inteco.intav.form.ObservatoryLevelForm;
@@ -457,8 +456,6 @@ public final class DatabaseExportUtils {
 	 * @return the verification id
 	 */
 	private static String getVerificationId(final String verification) {
-		final PropertiesManager pmgr = new PropertiesManager();
-		// final Pattern pattern = Pattern.compile(pmgr.getValue(CRAWLER_PROPERTIES, "verification.id.reg.exp"), Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 		final Pattern pattern = Pattern.compile("(\\d+\\.\\d+\\.\\d+)|(\\d+\\.\\d+)", Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
 		final Matcher matcher = pattern.matcher(verification);
 		if (matcher.find()) {

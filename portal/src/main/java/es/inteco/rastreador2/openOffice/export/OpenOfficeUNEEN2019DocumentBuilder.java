@@ -46,12 +46,13 @@ import javax.xml.xpath.XPathExpressionException;
 import org.apache.commons.io.FileUtils;
 import org.apache.struts.util.LabelValueBean;
 import org.apache.struts.util.MessageResources;
-import org.odftoolkit.odfdom.OdfElement;
-import org.odftoolkit.odfdom.OdfFileDom;
+import org.odftoolkit.odfdom.pkg.OdfElement;
+import org.odftoolkit.odfdom.pkg.OdfFileDom;
 import org.odftoolkit.odfdom.doc.OdfDocument;
 import org.odftoolkit.odfdom.doc.OdfTextDocument;
-import org.odftoolkit.odfdom.doc.office.OdfOfficeAutomaticStyles;
-import org.odftoolkit.odfdom.doc.style.OdfStyle;
+
+import org.odftoolkit.odfdom.dom.element.office.OfficeAutomaticStylesElement;
+import org.odftoolkit.odfdom.dom.element.style.StyleStyleElement;
 import org.odftoolkit.odfdom.dom.element.OdfStyleBase;
 import org.odftoolkit.odfdom.dom.style.OdfStyleFamily;
 import org.odftoolkit.odfdom.dom.style.props.OdfParagraphProperties;
@@ -291,9 +292,9 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	/** The Constant REGEX_SPACES_1_MORE. */
 	private static final String REGEX_SPACES_1_MORE = "\\s+";
 	/** The Constant TEXT_H_NODE. */
-	private static final String TEXT_H_NODE = "text:h";
+	//private static final String TEXT_H_NODE = "text:h";
 	/** The Constant TEXT_P_NODE. */
-	private static final String TEXT_P_NODE = "text:p";
+	//private static final String TEXT_P_NODE = "text:p";
 	/** The Constant TEXT_SPAN_NODE. */
 	private static final String TEXT_SPAN_NODE = "text:span";
 	/** The Constant NOMBRESEGMENTO_BOOKMARK. */
@@ -980,7 +981,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 */
 	private void replaceDocumentTitle(final OdfTextDocument odt, final OdfFileDom odfFileContent, String newTitle) throws Exception {
 		if (!org.apache.commons.lang3.StringUtils.isEmpty(newTitle)) {
-			XPath xpath = odt.getXPath();
+			XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 			NodeList nodeList = (NodeList) xpath.evaluate(TEXT_TITLE, odfFileContent, XPathConstants.NODESET);
 			for (int i = 0; i < nodeList.getLength(); i++) {
 				OdfElement node = (OdfElement) nodeList.item(i);
@@ -999,7 +1000,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws XPathExpressionException the x path expression exception
 	 */
 	private void removeElement(final OdfTextDocument odt, final OdfFileDom odfFileContent, String sectionName) throws XPathExpressionException {
-		XPath xpath = odt.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format(TEXT_SECTION_NAME_S, sectionName), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
 			OdfElement node = (OdfElement) nodeList.item(i);
@@ -1020,13 +1021,17 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	@SuppressWarnings("all")
 	private void appendsNodeAndChildsAtMarkerPosition(final OdfTextDocument odt, final OdfFileDom odfFileContent, OdfTextDocument odtCategory, OdfFileDom odfFileContentCategory, String markername)
 			throws Exception {
-		XPath xpath = odt.getXPath();
-		XPath xpath2 = odtCategory.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		// Appends all elements
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format(TEXT_BOOKMARK_START_TEXT_NAME_S, markername), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
 			OdfElement node = (OdfElement) nodeList.item(i);
-			NodeList nodeList2 = odtCategory.getOfficeBody().getFirstChild().getChildNodes();
+			NodeList nodeList2 = odtCategory.getContentDom()
+               .getDocumentElement()
+               .getElementsByTagName("office:body")
+               .item(0)
+               .getFirstChild()
+               .getChildNodes();
 			for (int o = 0; o < nodeList2.getLength(); o++) {
 				Node cloneNode = nodeList2.item(o).cloneNode(true);
 				node.getParentNode().getParentNode().insertBefore(odfFileContent.adoptNode(cloneNode), node.getParentNode());
@@ -1044,7 +1049,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private void appendNodeAtMarkerPosition(final OdfTextDocument odt, final OdfFileDom odfFileContent, Node newNode, String markername) throws Exception {
-		XPath xpath = odt.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		// Appends all elements
 		NodeList nodeList = (NodeList) xpath.evaluate(String.format(TEXT_BOOKMARK_START_TEXT_NAME_S, markername), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -1061,7 +1066,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private void forceContinueNumbering(final OdfTextDocument odt, final OdfFileDom odfFileContent) throws Exception {
-		XPath xpath = odt.getXPath();
+		XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		NodeList nodeList = (NodeList) xpath.evaluate(TEXT_LIST, odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
 			OdfElement node = (OdfElement) nodeList.item(i);
@@ -1079,7 +1084,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	protected void mergePictures(final OdfTextDocument odt, final OdfTextDocument odtSource, String graphicPath) throws Exception {
-		final XPath xpath = odtSource.getXPath();
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		final OdfFileDom odfFileContent = odtSource.getContentDom();
 		final NodeList nodeList = (NodeList) xpath.evaluate(DRAW_IMAGE, odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -1689,23 +1694,23 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private void addTableStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle tableStyle = styles.newStyle(OdfStyleFamily.Table);
-		tableStyle.setAttribute("style:name", "TableGraphic");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement tableStyle = styles.newStyleStyleElement(
+        		OdfStyleFamily.Table.getName(),"TableGraphic");
 		tableStyle.setProperty(OdfTableProperties.MarginLeft, "0mm");
 		tableStyle.setProperty(OdfTableProperties.RelWidth, "100%");
 		tableStyle.setProperty(OdfTableProperties.Width, "160mm");
 		tableStyle.setProperty(OdfTableProperties.Align, "left");
-		OdfStyle tableStyleColumn1 = styles.newStyle(OdfStyleFamily.TableColumn);
-		tableStyleColumn1.setAttribute("style:name", "TableGraphicColumn1");
+		StyleStyleElement tableStyleColumn1 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableColumn.getName(),"TableGraphicColumn1");
 		tableStyleColumn1.setProperty(OdfTableColumnProperties.ColumnWidth, "76.5mm");
 		tableStyleColumn1.setProperty(OdfTableColumnProperties.RelColumnWidth, "4367");
-		OdfStyle tableStyleColumn2 = styles.newStyle(OdfStyleFamily.TableColumn);
-		tableStyleColumn2.setAttribute("style:name", "TableGraphicColumn2");
+		StyleStyleElement tableStyleColumn2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableColumn.getName(),"TableGraphicColumn2");
 		tableStyleColumn2.setProperty(OdfTableColumnProperties.ColumnWidth, "83.5mm");
 		tableStyleColumn2.setProperty(OdfTableColumnProperties.RelColumnWidth, "4765");
-		OdfStyle tableStyleCellA1 = styles.newStyle(OdfStyleFamily.TableCell);
-		tableStyleCellA1.setAttribute("style:name", "TableGraphicCellBgGreen");
+		StyleStyleElement tableStyleCellA1 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableCell.getName(),"TableGraphicCellBgGreen");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.BackgroundColor, "#657a33");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.Border, "0.5pt solid #000000");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingBottom, "0mm");
@@ -1713,8 +1718,8 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingRight, "0mm");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.PaddingTop, "0mm");
 		tableStyleCellA1.setProperty(OdfTableCellProperties.VerticalAlign, "middle");
-		OdfStyle tableStyleCellA2 = styles.newStyle(OdfStyleFamily.TableCell);
-		tableStyleCellA2.setAttribute("style:name", "TableGraphicCellBgWhite");
+		StyleStyleElement tableStyleCellA2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.TableCell.getName(),"TableGraphicCellBgWhite");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.BackgroundColor, "#ffffff");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.Border, "0.5pt solid #000000");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingBottom, "0mm");
@@ -1722,9 +1727,9 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingRight, "0mm");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.PaddingTop, "0mm");
 		tableStyleCellA2.setProperty(OdfTableCellProperties.VerticalAlign, "middle");
-		OdfStyle graphicTableHeader = styles.newStyle(OdfStyleFamily.Paragraph);
-		// utilizar estilo de encabezado de tabla
-		graphicTableHeader.setAttribute("style:name", "GraphicTableHeader");
+		StyleStyleElement graphicTableHeader = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"GraphicTableHeader");
+		// Utilizar estilo de encabezado de tabla
 		graphicTableHeader.setProperty(OdfTextProperties.Color, "#ffffff");
 		graphicTableHeader.setProperty(OdfTextProperties.FontName, "Arial");
 		graphicTableHeader.setProperty(OdfTextProperties.FontNameComplex, "Arial");
@@ -1736,8 +1741,8 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 		graphicTableHeader.setProperty(OdfTableCellProperties.PaddingBottom, "0mm");
 		graphicTableHeader.setProperty(OdfTableCellProperties.PaddingTop, "0mm");
 		graphicTableHeader.setProperty(OdfParagraphProperties.JustifySingleWord, "false");
-		OdfStyle graphicTableCenter = styles.newStyle(OdfStyleFamily.Paragraph);
-		graphicTableCenter.setAttribute("style:name", "GraphicTableCenter");
+		StyleStyleElement graphicTableCenter = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"GraphicTableCenter");
 		graphicTableCenter.setProperty(OdfTextProperties.Color, "#000000");
 		graphicTableCenter.setProperty(OdfTextProperties.FontName, "Arial");
 		graphicTableCenter.setProperty(OdfTextProperties.FontNameComplex, "Arial");
@@ -1756,13 +1761,13 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private void addHeaderStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle paragraphStyleH2 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH2.setAttribute("style:name", "HeaderStyle2");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement paragraphStyleH2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"HeaderStyle2");
 		paragraphStyleH2.setAttribute("style:parent-style-name", "H2");
 		paragraphStyleH2.setAttribute("style:list-style-name", STYLE_LFO3);
-		OdfStyle paragraphStyleH3 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH3.setAttribute("style:name", "HeaderStyle3");
+		StyleStyleElement paragraphStyleH3 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"HeaderStyle3");
 		paragraphStyleH3.setAttribute("style:parent-style-name", "H3");
 		paragraphStyleH3.setAttribute("style:list-style-name", STYLE_LFO3);
 	}
@@ -1774,9 +1779,9 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private void addTableHeaderStyles(final OdfTextDocument odt) throws Exception {
-		OdfOfficeAutomaticStyles styles = odt.getContentDom().getOrCreateAutomaticStyles();
-		OdfStyle paragraphStyleH2 = styles.newStyle(OdfStyleFamily.Paragraph);
-		paragraphStyleH2.setAttribute("style:name", "PTableTitle");
+		OfficeAutomaticStylesElement styles = odt.getContentDom().getOrCreateAutomaticStyles();
+		StyleStyleElement paragraphStyleH2 = styles.newStyleStyleElement(
+        		OdfStyleFamily.Paragraph.getName(),"PTableTitle");
 		paragraphStyleH2.setAttribute("style:parent-style-name", "Titulo_tablas");
 		paragraphStyleH2.setProperty(OdfParagraphProperties.MarginTop, "4.23mm");
 		paragraphStyleH2.setProperty(OdfParagraphProperties.MarginBottom, "0mm");
@@ -2054,7 +2059,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.b11-", labels.get(9).getGreenPercentage());
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.c11-", labels.get(9).getRedPercentage());
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.d11-", labels.get(9).getGrayPercentage());
-			// nUEVOS
+			// Nuevos
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.b12-", labels.get(10).getGreenPercentage());
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.c12-", labels.get(10).getRedPercentage());
 			replaceText(odt, odfFileContent, "-" + numSection + "51.t1.d12-", labels.get(10).getGrayPercentage());
@@ -2666,7 +2671,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 			numImg++;
 			replaceEvolutionTextCellTables(odt, odfFileContent, prefix + ".t3", resultData);
 		} else {
-			final PropertiesManager pmgr = new PropertiesManager();
+			//final PropertiesManager pmgr = new PropertiesManager();
 //			replaceImg(odt, pmgr.getValue(CRAWLER_PROPERTIES, EXPORT_OPEN_OFFICE_GRAPHIC_NO_RESULTS), IMAGE_JPEG);
 //			numImg++;
 //			numImg++;
@@ -2981,8 +2986,8 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 */
 	private static void mergeStylesToPrimaryDoc(OdfTextDocument primaryDoc, OdfTextDocument secondaryDoc, String suffix) throws Exception {
 		OdfFileDom primaryContentDom = primaryDoc.getContentDom();
-		OdfOfficeAutomaticStyles primaryDocAutomaticStyles = primaryDoc.getContentDom().getAutomaticStyles();
-		OdfOfficeAutomaticStyles secondaryDocAutomaticStyles = secondaryDoc.getContentDom().getAutomaticStyles();
+		OfficeAutomaticStylesElement primaryDocAutomaticStyles = primaryDoc.getContentDom().getAutomaticStyles();
+		OfficeAutomaticStylesElement secondaryDocAutomaticStyles = secondaryDoc.getContentDom().getAutomaticStyles();
 		// Adopt style nodes from secondary doc
 		for (int i = 0; i < secondaryDocAutomaticStyles.getLength(); i++) {
 			if (Objects.nonNull(secondaryDocAutomaticStyles.item(i))) {
@@ -3007,7 +3012,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 * @throws Exception the exception
 	 */
 	private static void renameStyles(final OdfTextDocument doc, final OdfFileDom odfFileContent, String suffix) throws Exception {
-		OdfOfficeAutomaticStyles docStyles = odfFileContent.getAutomaticStyles();
+		OfficeAutomaticStylesElement docStyles = doc.getContentDom().getOrCreateAutomaticStyles();
 		// Adopt style nodes from secondary doc
 		for (int i = 0; i < docStyles.getLength(); i++) {
 			OdfStyleBase style = (OdfStyleBase) docStyles.item(i);
@@ -3016,7 +3021,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 				String prevousName = style.getAttribute("style:name");
 				String newName = prevousName + suffix;
 				style.setAttribute("style:name", newName);
-				final XPath xpath = doc.getXPath();
+				final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 				final NodeList nodeList = (NodeList) xpath.evaluate(String.format("//text:h[@text:style-name = '%s']", prevousName), odfFileContent, XPathConstants.NODESET);
 				// Make the change on the selected nodes
 				for (int idx = 0; idx < nodeList.getLength(); idx++) {
@@ -3096,7 +3101,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 */
 	protected void replaceImageGeneric(final OdfTextDocument odt, final String filePath, final String imageNameOdt, final String mymeType) throws Exception {
 		final File f = new File(filePath);
-		final XPath xpath = odt.getXPath();
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		final OdfFileDom odfFileContent = odt.getContentDom();
 		final NodeList nodeList = (NodeList) xpath.evaluate(String.format("//draw:frame[@draw:name = '%s']/draw:image", imageNameOdt), odfFileContent, XPathConstants.NODESET);
 		for (int i = 0; i < nodeList.getLength(); i++) {
@@ -3122,7 +3127,7 @@ public class OpenOfficeUNEEN2019DocumentBuilder extends OpenOfficeDocumentBuilde
 	 */
 	protected void addImageNext(final OdfTextDocument odt, final String filePath, final String imageNameOdt, final String mymeType, final String prevImageName) throws Exception {
 		final File f = new File(filePath);
-		final XPath xpath = odt.getXPath();
+		final XPath xpath = OpenOfficeDocumentBuilder.newOdfXPath();
 		final OdfFileDom odfFileContent = odt.getContentDom();
 		final NodeList nodeList = (NodeList) xpath.evaluate(String.format("//draw:frame[@draw:name = '%s']/draw:image", prevImageName + JPG_EXTENSION), odfFileContent, XPathConstants.NODESET);
 		String newImageDOm = "<draw:frame draw:style-name='fr4' draw:name='" + imageNameOdt

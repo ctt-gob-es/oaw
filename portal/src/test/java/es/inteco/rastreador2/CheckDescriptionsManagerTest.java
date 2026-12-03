@@ -1,6 +1,6 @@
 package es.inteco.rastreador2;
 
-import junit.framework.Assert;
+import org.junit.Assert;
 import org.junit.Test;
 
 import es.gob.oaw.rastreador2.pdf.utils.CheckDescriptionsManager;

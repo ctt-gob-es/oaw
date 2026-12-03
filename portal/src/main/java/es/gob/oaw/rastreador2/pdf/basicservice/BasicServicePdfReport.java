@@ -84,13 +84,13 @@ public class BasicServicePdfReport {
 	private static MessageResources extracted(final AnonymousResultExportPdf pdfBuilder) {
 		MessageResources messageResources = null;
 		if (pdfBuilder instanceof AnonymousResultExportPdfAccesibilidad) {
-			messageResources = messageResources.getMessageResources(Constants.MESSAGE_RESOURCES_ACCESIBILIDAD);
+			messageResources = MessageResources.getMessageResources(Constants.MESSAGE_RESOURCES_ACCESIBILIDAD);
 		}
 		if (pdfBuilder instanceof AnonymousResultExportPdfUNEEN2019) {
-			messageResources = messageResources.getMessageResources(Constants.MESSAGE_RESOURCES_UNE_EN2019);
+			messageResources = MessageResources.getMessageResources(Constants.MESSAGE_RESOURCES_UNE_EN2019);
 		}
 		if (pdfBuilder instanceof AnonymousResultExportPdfUNE2012b) {
-			messageResources = messageResources.getMessageResources(Constants.MESSAGE_RESOURCES_2012_B);
+			messageResources = MessageResources.getMessageResources(Constants.MESSAGE_RESOURCES_2012_B);
 		}
 		if (pdfBuilder instanceof AnonymousResultExportPdfUNE2012b) {
 			messageResources = MessageResources.getMessageResources("ApplicationResources");

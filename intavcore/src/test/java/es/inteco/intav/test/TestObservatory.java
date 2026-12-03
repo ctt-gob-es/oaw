@@ -107,13 +107,13 @@ public class TestObservatory {
     private static String getFileText(String filePath) throws Exception {
         String text = new String();
         FileReader reader = new FileReader(filePath);
-        BufferedReader bfReader = new BufferedReader(reader);
-        String line = bfReader.readLine();
-        while (line != null) {
-            text += line + "\n";
-            line = bfReader.readLine();
+        try (BufferedReader bfReader = new BufferedReader(reader)) {
+            String line = bfReader.readLine();
+            while (line != null) {
+                text += line + "\n";
+                line = bfReader.readLine();
+            }
         }
-
         return text;
     }
 

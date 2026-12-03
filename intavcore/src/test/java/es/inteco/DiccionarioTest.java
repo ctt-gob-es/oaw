@@ -24,6 +24,7 @@ import java.net.URL;
  */
 public class DiccionarioTest {
 
+    @SuppressWarnings("unused")
     @Test
     public void testDiccionarioIsInitialized() throws Exception {
         final InputStream is = this.getClass().getClassLoader().getResourceAsStream("words_en.properties");

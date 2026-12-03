@@ -252,79 +252,80 @@ public final class SeedExcelUtils {
 	public static List<SemillaForm> getSeedsFromXlsxFile(InputStream inputStream) throws Exception {
 		try {
 			List<SemillaForm> seeds = new ArrayList<>();
-			Workbook workbook = new XSSFWorkbook(inputStream);
-			Sheet seedsSheet = workbook.getSheetAt(0);
-			boolean firstRow = true;
-			for (Row row : seedsSheet) {
-				if (firstRow) {
-					firstRow = false;
-					continue;
-				}
-				// if row has no name ignore
-				if (row.getCell(SeedExcelColumns.NOMBRE.columnId) == null) {
-					continue;
-				}
-				SemillaForm seed = new SemillaForm();
-				for (SeedExcelColumns col : SeedExcelColumns.values()) {
-					Cell cell = row.getCell(col.columnId);
-					if (cell == null) {
+			try (Workbook workbook = new XSSFWorkbook(inputStream)) {
+				Sheet seedsSheet = workbook.getSheetAt(0);
+				boolean firstRow = true;
+				for (Row row : seedsSheet) {
+					if (firstRow) {
+						firstRow = false;
 						continue;
 					}
-					// String value = cell.getRichStringCellValue().getString();
-					String value = getCellValue(cell);
-					// big switch in case we need to do custom cell preprocessing for each column
-					switch (col) {
-					case ID:
-						seed.setIdStr(value);
-						break;
-					case NOMBRE:
-						seed.setNombre(value);
-						break;
-					case ACTIVA:
-						seed.setActivaStr(value);
-						break;
-					case ELIMINADA:
-						seed.setEliminarStr(value);
-						break;
-					case URLS:
-						seed.addListUrl(value);
-						break;
-					case ACRONIMO:
-						seed.setAcronimo(value);
-						break;
-					case DEPENDENCIA:
-						seed.addDependenciaPorNombre(value);
-						break;
-					case DIRECTORIO:
-						seed.setInDirectoryStr(value);
-						break;
-					case SEGMENTO:
-						seed.setCategoryName(value);
-						break;
-					case AMBITO:
-						seed.setAmbitName(value);
-						break;
-					case COMPLEJIDAD:
-						seed.setComplexityName(value);
-						break;
-					case ETIQUETAS_TEMATICA:
-						seed.addEtiquetaTematica(value);
-						break;
-					case ETIQUETAS_DISTRIBUCION:
-						seed.addEtiquetaDistribucion(value);
-						break;
-					case ETIQUETAS_RECURRENCIA:
-						seed.addEtiquetaRecurrencia(value);
-						break;
-					case ETIQUETAS_OTROS:
-						seed.addEtiquetaOtros(value);
-						break;
-					case OBSERVACIONES:
-						seed.setObservaciones(value);
-						break;
+					// if row has no name ignore
+					if (row.getCell(SeedExcelColumns.NOMBRE.columnId) == null) {
+						continue;
 					}
+					SemillaForm seed = new SemillaForm();
+					for (SeedExcelColumns col : SeedExcelColumns.values()) {
+						Cell cell = row.getCell(col.columnId);
+						if (cell == null) {
+							continue;
+						}
+						// String value = cell.getRichStringCellValue().getString();
+						String value = getCellValue(cell);
+						// big switch in case we need to do custom cell preprocessing for each column
+						switch (col) {
+						case ID:
+							seed.setIdStr(value);
+							break;
+						case NOMBRE:
+							seed.setNombre(value);
+							break;
+						case ACTIVA:
+							seed.setActivaStr(value);
+							break;
+						case ELIMINADA:
+							seed.setEliminarStr(value);
+							break;
+						case URLS:
+							seed.addListUrl(value);
+							break;
+						case ACRONIMO:
+							seed.setAcronimo(value);
+							break;
+						case DEPENDENCIA:
+							seed.addDependenciaPorNombre(value);
+							break;
+						case DIRECTORIO:
+							seed.setInDirectoryStr(value);
+							break;
+						case SEGMENTO:
+							seed.setCategoryName(value);
+							break;
+						case AMBITO:
+							seed.setAmbitName(value);
+							break;
+						case COMPLEJIDAD:
+							seed.setComplexityName(value);
+							break;
+						case ETIQUETAS_TEMATICA:
+							seed.addEtiquetaTematica(value);
+							break;
+						case ETIQUETAS_DISTRIBUCION:
+							seed.addEtiquetaDistribucion(value);
+							break;
+						case ETIQUETAS_RECURRENCIA:
+							seed.addEtiquetaRecurrencia(value);
+							break;
+						case ETIQUETAS_OTROS:
+							seed.addEtiquetaOtros(value);
+							break;
+						case OBSERVACIONES:
+							seed.setObservaciones(value);
+							break;
+						}
+					}
+					seeds.add(seed);
 				}
-				seeds.add(seed);
 			}
 			return seeds;
 		} catch (Exception e) {

@@ -5,7 +5,7 @@ This repository contains 3 applications:
 
 * OAW: Java Web Application.
 * Motor JS: An implementation of https://github.com/prerender/prerender to render web pages and return code.
-* WCAG EM Tool: An fork of https://github.com/w3c/wcag-em-report-tool with capabiluty to exports as ODS format.
+* WCAG EM Tool: A fork of https://github.com/w3c/wcag-em-report-tool with capability to export as ODS format.
 
 ## OAW (Observatorio de Accesibilidad Web)
 
@@ -24,9 +24,9 @@ To compile the application, we will use maven (version 3.0.0 or higher). It will
 
 To do this, inside the oaw directory we will execute the following command so that it builds us the complete project:
 
->	mvn clean install -P development -DskipTests
+>	mvn clean install -P docker -DskipTests
 
-If everything goes well, a war will be generated in the portal/target folder which will be the one we should display this war in the webapps folder of the tomcat server. 
+If everything goes well, a war will be generated in the portal/target folder which will be the one we should display in the webapps folder of the tomcat server. 
 
 ### Requirements
 
@@ -36,7 +36,7 @@ Currently OAW is deployment under this configuration:
 * [Apache Tomcat 7](https://tomcat.apache.org/tomcat-7.0-doc/)
 * [MySQL 5](https://dev.mysql.com/doc/relnotes/mysql/5.7/en/news-5-7-21.html)
 
-This is a Maven projet that requieres version 3.0.0 or high
+This is a Maven project that requieres version 3.0.0 or higher.
 
 ### Quick Deployment (Linux & Docker)
 
@@ -70,7 +70,7 @@ You can find full documentacion (in Spanish) at https://administracionelectronic
 
 #### MySQL Database
 
-To fresh install execute the scripts locates in folder /portal/scripts from version 4.0.0 to higher version.
+To fresh install executes the scripts located in folder /portal/scripts from version 4.0.0 to higher version.
 
 #### Tomcat
 
@@ -89,7 +89,7 @@ Note to change *url*, *port*, *user* and *password* values. In folder *profiles*
 
 #### Profiles
 
-There are several parameters that are configurable by environment, as well as configuration files that depend on the environment. In the current project there are two default compilation profiles: development and integration. 
+There are several parameters that are configurable by environment, as well as configuration files that depend on the environment. In the current project there are three default compilation profiles: desarrollo, integracion and docker. 
 
 In the oaw project's pom.xml is reflected the configuration for each profile, being possible to create new ones or take advantage of the existing ones. There are also profiles in the portal project folder. 
 
@@ -103,12 +103,13 @@ In the file /portal/profiles/<profile>/propertiesmanager.properties a series of 
 * mail.properties: Mailing parameters
 * basic.service.properties: Parameters of the mail sent by the diagnostic service
 * check.descriptions.properties: Explanatory texts for problem solving included in the reports
-* check.patterns.properties: Regural expressions and validation patterns
+* check.patterns.properties: Regular expressions and validation patterns
 
 
 #### Unsatisfied dependencies  in Maven Central
 
-Some of the links are not available in Maven's central repository. They can be downloaded at the following links:1
+Some of the links are not available in Maven's central repository. They can be downloaded at the following links:
+**THESE DO NOT WORK ANYMORE**
 
 * javax.jms:jms:jar:1.1: http://www.java2s.com/Code/Jar/j/Downloadjavaxjms11jar.htm
 * javax.transaction:jta:jar:1.0.1B: http://www.java2s.com/Code/Jar/j/Downloadjta101bjar.htm
@@ -117,21 +118,21 @@ They need to be installed manually: https://maven.apache.org/guides/mini/guide-3
 
 ## Motor JS
 
-Into folder motor-js contains this tool has 3 packages:
+Folder motor-js contains this tool, has 3 packages:
 
 * proxy: entrypoint of tool. Listen for petitions http/s.
 * nginx: recivies proxy petitions and handle http and https to renderer.
 * renderer: executes https://github.com/prerender/prerender ths listen to http/s requests, renderer the page and return result html
 
-This project is configuring to execute as docker solution
+This project is configuring to execute as a docker solution
 
 ## WCAG EM Tool
 
-Into folder wcagemtool is an customitation of https://github.com/w3c/wcag-em-report-tool that can export result in ODS custom format.
+Folder wcagemtool is an customization of https://github.com/w3c/wcag-em-report-tool that can export results in ODS custom format.
 
 ## Templates
 
-From version 5.6.0 new versions of templates are available that must be incorporated into the application. 
+Since version 5.6.0, new versions of templates are available that must be incorporated into the application. 
 
 These templates can be found in the following path -> /portal/scripts/5.6.0
 

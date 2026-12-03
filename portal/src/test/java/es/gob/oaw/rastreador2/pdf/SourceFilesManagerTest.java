@@ -2,8 +2,6 @@ package es.gob.oaw.rastreador2.pdf;
 
 import org.junit.Test;
 
-import es.gob.oaw.rastreador2.pdf.SourceFilesManager;
-
 import java.io.File;
 
 /**

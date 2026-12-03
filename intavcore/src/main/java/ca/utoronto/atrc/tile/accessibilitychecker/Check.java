@@ -1149,7 +1149,7 @@ public class Check {
 				currentNode = currentNode.getNextSibling();
 			}
 			if (currentNode.getNodeType() == Node.ELEMENT_NODE) {
-				final List allowedTags = Arrays.asList(checkCode.getFunctionAttribute1().split(";"));
+				final List<String> allowedTags = Arrays.asList(checkCode.getFunctionAttribute1().split(";"));
 				if (allowedTags.contains(currentNode.getNodeName().toLowerCase())) {
 					boolean isFirstChild = CheckUtils.isElementTagName(CheckUtils.getFirstChildElement((Element) currentNode), checkCode.getFunctionValue());
 					boolean isNextSibling = CheckUtils.isElementTagName(CheckUtils.getFirstSiblingElement((Element) currentNode), checkCode.getFunctionValue());
@@ -3357,11 +3357,11 @@ return true; // Error if it has no nodes
 		try {
 			if (elementRoot.getUserData("domainLinks") != null && elementRoot.getUserData("externalLinks") != null) {
 				if (scope.isEmpty()) {
-					cont = ((List) elementRoot.getUserData("domainLinks")).size() + ((List) elementRoot.getUserData("externalLinks")).size();
+					cont = ((List<?>) elementRoot.getUserData("domainLinks")).size() + ((List<?>) elementRoot.getUserData("externalLinks")).size();
 				} else if ("domain".equals(scope)) {
-					cont = ((List) elementRoot.getUserData("domainLinks")).size();
+					cont = ((List<?>) elementRoot.getUserData("domainLinks")).size();
 				} else if ("external".equals(scope)) {
-					cont = ((List) elementRoot.getUserData("externalLinks")).size();
+					cont = ((List<?>) elementRoot.getUserData("externalLinks")).size();
 				}
 			}
 		} catch (Exception e) {

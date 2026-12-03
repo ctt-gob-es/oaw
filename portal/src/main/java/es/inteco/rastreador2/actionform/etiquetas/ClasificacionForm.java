@@ -16,17 +16,7 @@
 package es.inteco.rastreador2.actionform.etiquetas;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.List;
-
-import javax.servlet.http.HttpServletRequest;
-
-import org.apache.commons.lang3.StringUtils;
-import org.apache.struts.action.ActionMapping;
 import org.apache.struts.validator.ValidatorForm;
-
-import es.inteco.rastreador2.actionform.semillas.ComplejidadForm;
 
 /**
  * The Class ClasificacionForm.
@@ -156,6 +146,4 @@ public class ClasificacionForm extends ValidatorForm implements Serializable {
 			return false;
 		return true;
 	}
-    
-
 }

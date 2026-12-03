@@ -506,7 +506,6 @@ public final class SemillaDAO {
 	 */
 	public static List<SemillaForm> getObservatorySeedsToExport(Connection c, SemillaSearchForm searchForm) throws SQLException { // hay que poner los filtros
 		final List<SemillaForm> seedList = new ArrayList<>();
-		final PropertiesManager pmgr = new PropertiesManager();
 		int count = 1;
 		String query = "SELECT distinct l.*, cl.*, cxl.*, al.* FROM lista l LEFT JOIN categorias_lista cl ON(l.id_categoria = cl.id_categoria) LEFT JOIN ambitos_lista al ON (al.id_ambito = l.id_ambito) LEFT JOIN complejidades_lista cxl ON (cxl.id_complejidad = l.id_complejidad) LEFT JOIN semilla_dependencia sd ON(l.id_lista = sd.id_lista) LEFT JOIN semilla_etiqueta se ON(l.id_lista = se.id_lista) WHERE id_tipo_lista = ? ";
 		if (StringUtils.isNotEmpty(searchForm.getNombre())) {

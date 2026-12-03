@@ -221,7 +221,6 @@ public final class ObservatoryUtils {
 			DataBaseManager.closeConnection(c);
 		}
 		if (Constants.NORMATIVA_ACCESIBILIDAD.equalsIgnoreCase(aplicacion)) {
-			final MessageResources messageResources = MessageResources.getMessageResources(Constants.MESSAGE_RESOURCES_ACCESIBILIDAD);
 			// minhap.observatory.5_0.subgroup.3.4
 			boolean declaracion = true;
 			boolean situacionCumplimiento = true;
@@ -317,7 +316,7 @@ public final class ObservatoryUtils {
 		} else if (Constants.OBS_ACCESIBILITY_NONE.equals(level)) {
 			return "No válido";
 		} else if (Constants.OBS_ACCESIBILITY_NA.equals(level)) {
-			return "Sin declaracón";
+			return "Sin declaración";
 		} else {
 			return "";
 		}

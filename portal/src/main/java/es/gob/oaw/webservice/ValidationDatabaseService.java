@@ -2,12 +2,10 @@ package es.gob.oaw.webservice;
 import java.sql.Connection;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import es.inteco.common.logging.Logger;
-import es.inteco.common.utils.StringUtils;
 
 import org.jfree.util.Log;
 

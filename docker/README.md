@@ -78,4 +78,3 @@ To reset the database, simply delete the `/docker/volumes/mysql` folder.
 If all the steps have been executed correctly, you should find the deployed application at [http://localhost:7010/oaw](http://localhost:7010/oaw). The default user credentials are admin / admin.
 
 Mail service is located at http://localhost:1080. You can view the emails sent by the service. Download the email and open it with another application (such as Thunderbird or Outlook) to see the attachments (ZIP files).
-

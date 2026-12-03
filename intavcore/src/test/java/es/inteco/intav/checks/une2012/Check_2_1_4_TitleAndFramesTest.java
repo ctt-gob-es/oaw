@@ -34,7 +34,6 @@ public final class Check_2_1_4_TitleAndFramesTest {
     private static int FRAME_TITLE = 31;
     private static int FRAME_EXISTS = 32;
     private static int IFRAME_TITLE = 295;
-    private static int TITLE_REPEATED = 462;
 
     private CheckAccessibility checkAccessibility;
 

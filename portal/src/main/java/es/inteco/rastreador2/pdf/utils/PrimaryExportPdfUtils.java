@@ -42,7 +42,7 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.struts.util.LabelValueBean;
 import org.apache.struts.util.MessageResources;
-import org.jopendocument.dom.spreadsheet.SpreadSheet;
+import org.odftoolkit.odfdom.doc.OdfSpreadsheetDocument;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.itextpdf.text.Chapter;
@@ -417,10 +417,10 @@ public final class PrimaryExportPdfUtils {
 						e.printStackTrace();
 					}
 					// ODS REPORT
-					SpreadSheet ods = WcagOdsUtils.generateOds(report, pdfActive);
+					OdfSpreadsheetDocument ods = WcagOdsUtils.generateOds(report, pdfActive);
 					Workbook wb = WcagXlsxUtils.generateXlsx(report,pdfActive);
 					File outputFile = new File(new File(file.getPath()).getParentFile().getPath() + "/Informe Revision Accesibilidad - Sitios web.ods");
-					ods.saveAs(outputFile);
+					ods.save(outputFile);
 					File outputFilexlsx = new File(new File(file.getPath()).getParentFile().getPath() + "/Informe Revision Accesibilidad - Sitios web.xlsx");
 					final FileOutputStream fos = new FileOutputStream(outputFilexlsx);
 					wb.write(fos);

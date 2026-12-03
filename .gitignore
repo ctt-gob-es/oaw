@@ -68,6 +68,7 @@ Thumbs.db
 
 # Directories to ignore
 target/
+certs/
 .build/
 .env/
 **.history/**
@@ -77,6 +78,7 @@ target/
 **/.vscode
 **/.attach_*
 #update-code.sh
+import-*.sh
 #profiles/
 
 **/bower_components/**
@@ -95,4 +97,3 @@ docker/volumes/*
 
 ### Tmp docker folder
 docker/tmp/*
-
